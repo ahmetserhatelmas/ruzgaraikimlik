@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rüzgar AI Kimlik
 
-## Getting Started
+Rüzgar Ajans'ın AI figüran / AI oyuncu lisans platformu. Next.js 16 (App Router) + Supabase (Auth, Postgres, Storage).
 
-First, run the development server:
+## Kurulum
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. [Supabase](https://supabase.com) üzerinde yeni bir proje açın.
+2. **SQL Editor**'e `supabase/migrations/0001_init.sql` dosyasının tamamını yapıştırıp çalıştırın.
+3. **Authentication → URL Configuration**:
+   - Site URL: `http://localhost:3000` (canlıda alan adınız)
+   - Redirect URLs: `http://localhost:3000/auth/callback`
+4. `.env.example` dosyasını `.env.local` olarak kopyalayıp **Project Settings → API** değerlerini girin.
+5. `npm install && npm run dev`
+
+### Admin (ajans) hesabı
+
+Kayıt formundan admin olunamaz. Normal bir hesapla kaydolduktan sonra SQL Editor'de:
+
+```sql
+update public.profiles set role = 'admin' where email = 'ajans@ornek.com';
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Akış
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Rol | Ne yapar |
+| --- | --- |
+| **Oyuncu** | Online başvurur → Beşiktaş ofisinde çekim + ıslak imza → yasaklarını düzenler, kendisini satın alan firmaları ve %80 kazancını görür, isterse hesabını siler. |
+| **Admin** | Başvuruları görür, fotoğrafları yükler ve fiyatlar, ıslak imza tarihini/arşiv no'yu girip oyuncuyu **Aktif** yapar, tüm satışları ve %20 ajans gelirini izler. |
+| **Firma** | Kataloğu filtreler/sıralar, oyuncunun fotoğraf, fiyat ve yasaklarını görür, kullanım türü + süre seçip satın alır, sözleşmeler "Satın alınanlar"da durur. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Fiyatlandırma
 
-## Learn More
+Her fotoğrafın **taban fiyatı = 3 aylık AI figüran** lisansıdır.
 
-To learn more about Next.js, take a look at the following resources:
+- Süre katsayısı: 3 ay ×1 · 6 ay ×1,7 · 12 ay ×3 · 24 ay ×5
+- AI oyuncu (ön plan) kullanımı ×2
+- Gelir: %80 oyuncu, %20 ajans
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Hesap veritabanındaki `purchase_photo()` fonksiyonunda yapılır (istemci fiyatı değiştiremez). Arayüzdeki ön izleme `src/lib/pricing.ts`'ten gelir; katsayı değiştirirseniz iki yeri birlikte güncelleyin.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Önemli tasarım kararları
 
-## Deploy on Vercel
+- **Sözleşme anlık görüntüdür:** Satın alma anındaki yasaklar, taraf bilgileri ve fiyat `purchases` tablosuna kopyalanır. Oyuncu yasaklarını sonradan değiştirse de eski sözleşmeler etkilenmez.
+- **Hesap silme:** Oyuncu katalogdan kalkar, satılmamış fotoğrafları silinir; satılmış lisanslar süre sonuna kadar sözleşmede görüntülenmeye devam eder.
+- **Gizlilik:** IBAN, e-posta, telefon `profiles` tablosundadır ve firmalara görünmez. Fotoğraflar özel bucket'tadır, 1 saatlik imzalı URL ile gösterilir.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Sonraki adımlar
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Online ödeme (iyzico / PayTR) — şu an satın alma doğrudan sözleşme oluşturur, ödeme fatura/havale ile alınır varsayılmıştır.
+- Oyuncu ödemelerinin (payout) takibi ve "ödendi" işaretleme.
+- Katalog görsellerine filigran.
+- KVKK aydınlatma metni ve çerçeve sözleşme metninin hukukçu tarafından son hali.

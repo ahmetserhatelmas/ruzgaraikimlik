@@ -1,0 +1,81 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { RESTRICTIONS } from "@/lib/restrictions";
+import type { FormState } from "@/app/(auth)/actions";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const intOrNull = (f: FormData, k: string) => {
+  const n = parseInt(str(f, k), 10);
+  return Number.isFinite(n) ? n : null;
+};
+
+export async function updateRestrictions(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireRole("talent");
+  const valid = new Set<string>(RESTRICTIONS.map((r) => r.code));
+  const restrictions = form.getAll("restrictions").map(String).filter((c) => valid.has(c));
+
+  const { error } = await supabase
+    .from("talents")
+    .update({ restrictions, restrictions_note: str(form, "restrictions_note") || null })
+    .eq("id", user.id);
+  if (error) return { error: "Kaydedilemedi: " + error.message };
+
+  revalidatePath("/oyuncu", "layout");
+  return { message: "Yasak listen güncellendi. Yeni satışlarda bu liste geçerli olacak." };
+}
+
+export async function updateTalentProfile(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireRole("talent");
+  const fullName = str(form, "full_name");
+  const gender = str(form, "gender");
+
+  const [p, t] = await Promise.all([
+    supabase
+      .from("profiles")
+      .update({ full_name: fullName, phone: str(form, "phone") || null, iban: str(form, "iban").replace(/\s/g, "") || null })
+      .eq("id", user.id),
+    supabase
+      .from("talents")
+      .update({
+        display_name: fullName,
+        bio: str(form, "bio") || null,
+        city: str(form, "city") || null,
+        gender: ["kadin", "erkek", "diger"].includes(gender) ? gender : null,
+        birth_year: intOrNull(form, "birth_year"),
+        height_cm: intOrNull(form, "height_cm"),
+      })
+      .eq("id", user.id),
+  ]);
+  if (p.error || t.error) return { error: "Kaydedilemedi: " + (p.error ?? t.error)!.message };
+
+  revalidatePath("/oyuncu", "layout");
+  return { message: "Profilin güncellendi." };
+}
+
+export async function deleteMyAccount(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireRole("talent");
+  if (str(form, "confirm").toLocaleUpperCase("tr-TR") !== "SİL") {
+    return { error: "Onaylamak için kutuya SİL yazın." };
+  }
+
+  const admin = createAdminClient();
+
+  // Satılmış fotoğraflar lisans süresi boyunca firmanın erişimi için saklanır.
+  const [{ data: photos }, { data: sold }] = await Promise.all([
+    admin.from("talent_photos").select("storage_path").eq("talent_id", user.id),
+    admin.from("purchases").select("photo_path").eq("talent_id", user.id),
+  ]);
+  const soldPaths = new Set((sold ?? []).map((s) => s.photo_path));
+  const removable = (photos ?? []).map((p) => p.storage_path).filter((p) => !soldPaths.has(p));
+  if (removable.length) await admin.storage.from("talent-photos").remove(removable);
+
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return { error: "Hesap silinemedi: " + error.message };
+
+  await supabase.auth.signOut();
+  redirect("/?hesap=silindi");
+}

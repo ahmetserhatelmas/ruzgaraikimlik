@@ -1,0 +1,134 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Ban, Check, FileText } from "lucide-react";
+import { purchasePhoto } from "@/app/firma/actions";
+import { FormMessage } from "@/components/form-message";
+import { calcPrice, DURATIONS, USAGE_TYPES } from "@/lib/pricing";
+import { formatTL } from "@/lib/format";
+import { restrictionLabel } from "@/lib/restrictions";
+import type { UsageType } from "@/lib/types";
+
+type Photo = { id: string; url: string; price: number; title: string | null };
+
+export function PurchasePanel({
+  photos,
+  restrictions,
+  restrictionsNote,
+  talentName,
+}: {
+  photos: Photo[];
+  restrictions: string[];
+  restrictionsNote: string | null;
+  talentName: string;
+}) {
+  const [photoId, setPhotoId] = useState(photos[0]?.id);
+  const [usage, setUsage] = useState<UsageType>("figuran");
+  const [months, setMonths] = useState(12);
+  const [state, action, pending] = useActionState(purchasePhoto, undefined);
+
+  const photo = photos.find((p) => p.id === photoId) ?? photos[0];
+  const price = calcPrice(photo?.price ?? 0, usage, months);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+      <div>
+        <div className="overflow-hidden rounded-3xl border border-black/5 bg-white">
+          <img src={photo?.url} alt={talentName} className="aspect-[4/5] w-full bg-neon-soft object-cover" />
+        </div>
+        <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6">
+          {photos.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPhotoId(p.id)}
+              className={`relative overflow-hidden rounded-2xl border-2 transition ${p.id === photo?.id ? "border-neon neon-glow" : "border-transparent opacity-70 hover:opacity-100"}`}
+            >
+              <img src={p.url} alt="" className="aspect-[3/4] w-full object-cover" />
+              <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">{formatTL(p.price)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form action={action} className="card h-fit space-y-6 lg:sticky lg:top-8">
+        <input type="hidden" name="photo_id" value={photo?.id ?? ""} />
+        <input type="hidden" name="usage" value={usage} />
+        <input type="hidden" name="months" value={months} />
+
+        <div>
+          <div className="label">Kullanım türü</div>
+          <div className="grid grid-cols-2 gap-2">
+            {USAGE_TYPES.map((u) => (
+              <button
+                key={u.value}
+                type="button"
+                onClick={() => setUsage(u.value)}
+                className={`rounded-2xl border p-3 text-left transition ${usage === u.value ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
+              >
+                <div className="text-sm font-bold">{u.label}</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-black/50">{u.hint}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="label">Lisans süresi</div>
+          <div className="grid grid-cols-4 gap-2">
+            {DURATIONS.map((d) => (
+              <button
+                key={d.months}
+                type="button"
+                onClick={() => setMonths(d.months)}
+                className={`rounded-xl border py-2.5 text-sm font-semibold transition ${months === d.months ? "border-neon bg-neon text-white" : "border-black/10 hover:border-neon/40"}`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="project">Proje adı</label>
+          <input id="project" name="project" required className="input" placeholder="Örn. 2027 Bahar Reklam Kampanyası" />
+        </div>
+
+        <div className="rounded-2xl border border-red-100 bg-red-50/60 p-4">
+          <div className="text-xs font-semibold tracking-wide text-red-700 uppercase">Kullanım yasakları</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {restrictions.length ? (
+              restrictions.map((r) => <span key={r} className="chip-ban"><Ban className="size-3" /> {restrictionLabel(r)}</span>)
+            ) : (
+              <span className="text-sm text-black/60">Bu oyuncunun ek yasağı yok.</span>
+            )}
+          </div>
+          {restrictionsNote && <p className="mt-2 text-sm text-red-900/80">“{restrictionsNote}”</p>}
+        </div>
+
+        <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
+          <div className="flex justify-between text-sm text-white/60">
+            <span>Taban fiyat (3 ay, figüran)</span><span>{formatTL(photo?.price ?? 0)}</span>
+          </div>
+          <div className="flex items-end justify-between">
+            <span className="text-sm text-white/60">Toplam lisans bedeli</span>
+            <span className="font-display text-3xl font-bold text-neon">{formatTL(price.total)}</span>
+          </div>
+        </div>
+
+        <label className="flex items-start gap-3 text-sm text-black/60">
+          <input type="checkbox" name="accept" className="mt-0.5 size-4 accent-neon" />
+          <span>Yukarıdaki yasakları ve lisans sözleşmesi şartlarını okudum, kabul ediyorum.</span>
+        </label>
+
+        <FormMessage state={state} />
+        <button disabled={pending || !photo} className="btn-neon w-full py-3.5 text-base">
+          {pending ? "Sözleşme oluşturuluyor…" : <><FileText className="size-4" /> Satın al ve sözleşmeyi oluştur</>}
+        </button>
+        <p className="flex items-center justify-center gap-1.5 text-xs text-black/40">
+          <Check className="size-3.5" /> Faturanız sözleşmeyle birlikte firma bilgilerinize düzenlenir.
+        </p>
+      </form>
+    </div>
+  );
+}

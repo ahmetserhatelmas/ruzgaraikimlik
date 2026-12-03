@@ -1,0 +1,90 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { AlertTriangle } from "lucide-react";
+import { deleteMyAccount, updateTalentProfile } from "../actions";
+import { FormMessage } from "@/components/form-message";
+import type { Profile, Talent } from "@/lib/types";
+
+export function TalentProfileForm({ profile, talent }: { profile: Profile; talent: Talent }) {
+  const [state, action, pending] = useActionState(updateTalentProfile, undefined);
+
+  return (
+    <form action={action} className="card space-y-5">
+      <h2 className="font-display text-xl font-bold">Kişisel bilgiler</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Ad soyad" name="full_name" defaultValue={profile.full_name} required />
+        <Field label="Telefon" name="phone" defaultValue={profile.phone ?? ""} />
+        <Field label="Şehir" name="city" defaultValue={talent.city ?? ""} />
+        <div>
+          <label className="label">Cinsiyet</label>
+          <select name="gender" defaultValue={talent.gender ?? ""} className="input">
+            <option value="">Belirtilmemiş</option>
+            <option value="kadin">Kadın</option>
+            <option value="erkek">Erkek</option>
+            <option value="diger">Diğer</option>
+          </select>
+        </div>
+        <Field label="Doğum yılı" name="birth_year" type="number" defaultValue={talent.birth_year?.toString() ?? ""} />
+        <Field label="Boy (cm)" name="height_cm" type="number" defaultValue={talent.height_cm?.toString() ?? ""} />
+      </div>
+      <div>
+        <label className="label">Kısa tanıtım</label>
+        <textarea name="bio" rows={3} defaultValue={talent.bio ?? ""} className="input" placeholder="Firmaların göreceği kısa bir tanıtım" />
+      </div>
+      <div>
+        <Field label="IBAN (ödemeler için)" name="iban" defaultValue={profile.iban ?? ""} placeholder="TR00 0000 0000 0000 0000 0000 00" />
+        <p className="mt-1.5 text-xs text-black/40">IBAN bilgin firmalarla paylaşılmaz.</p>
+      </div>
+      <FormMessage state={state} />
+      <button disabled={pending} className="btn-neon">{pending ? "Kaydediliyor…" : "Kaydet"}</button>
+    </form>
+  );
+}
+
+export function DeleteAccount({ activeLicenses }: { activeLicenses: number }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(deleteMyAccount, undefined);
+
+  return (
+    <section className="card border-red-200">
+      <h2 className="flex items-center gap-2 font-display text-xl font-bold text-red-700">
+        <AlertTriangle className="size-5" /> Hesabımı sil
+      </h2>
+      <p className="mt-2 text-sm text-black/60">
+        Hesabın silindiğinde profilin katalogdan anında kaldırılır ve yeni satış yapılamaz. Satılmamış fotoğrafların
+        kalıcı olarak silinir.
+        {activeLicenses > 0 && (
+          <>
+            {" "}
+            <b>{activeLicenses} aktif lisansın</b> sözleşmedeki bitiş tarihine kadar firmalar için geçerli kalacaktır.
+          </>
+        )}
+      </p>
+      {!open ? (
+        <button onClick={() => setOpen(true)} className="btn-ghost mt-5 border-red-200 text-red-600 hover:border-red-500 hover:text-red-700">
+          Hesabımı silmek istiyorum
+        </button>
+      ) : (
+        <form action={action} className="mt-5 space-y-3">
+          <label className="label">Onaylamak için SİL yaz</label>
+          <input name="confirm" className="input max-w-xs" autoComplete="off" />
+          <FormMessage state={state} />
+          <div className="flex gap-2">
+            <button disabled={pending} className="btn-danger">{pending ? "Siliniyor…" : "Kalıcı olarak sil"}</button>
+            <button type="button" onClick={() => setOpen(false)} className="btn-ghost">Vazgeç</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label className="label">{label}</label>
+      <input className="input" {...props} />
+    </div>
+  );
+}

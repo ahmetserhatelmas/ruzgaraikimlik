@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { PageHeader, Stat } from "@/components/dashboard-shell";
+import { requireRole } from "@/lib/auth";
+import { formatDate, formatTL } from "@/lib/format";
+import type { Talent } from "@/lib/types";
+
+export const instant = false;
+
+const TABS = [
+  { id: "", label: "Tümü" },
+  { id: "pending", label: "Çekim / imza bekleyen" },
+  { id: "active", label: "Aktif" },
+  { id: "passive", label: "Pasif" },
+] as const;
+
+const BADGE: Record<string, string> = {
+  pending: "border-amber-200 bg-amber-50 text-amber-700",
+  active: "border-green-200 bg-green-50 text-green-700",
+  passive: "text-black/50",
+};
+const LABEL: Record<string, string> = { pending: "Bekliyor", active: "Aktif", passive: "Pasif" };
+
+export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
+  const sp = await searchParams;
+  const durum = typeof sp.durum === "string" ? sp.durum : "";
+  const { supabase } = await requireRole("admin");
+
+  let q = supabase
+    .from("talents")
+    .select("*, profiles(email, phone), talent_photos(count)")
+    .order("created_at", { ascending: false });
+  if (durum) q = q.eq("status", durum);
+
+  const [{ data: talents }, { data: sums }, { count: pendingCount }] = await Promise.all([
+    q.returns<(Talent & { profiles: { email: string; phone: string | null }; talent_photos: { count: number }[] })[]>(),
+    supabase.from("purchases").select("total_price, agency_share"),
+    supabase.from("talents").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
+
+  const revenue = (sums ?? []).reduce((s, p) => s + Number(p.total_price), 0);
+  const agency = (sums ?? []).reduce((s, p) => s + Number(p.agency_share), 0);
+
+  return (
+    <>
+      <PageHeader title="Oyuncular" desc="Başvuruları yönet, çekim sonrası fotoğraf yükle ve ıslak imzayı onayla." />
+      <div className="mb-8 grid gap-4 sm:grid-cols-4">
+        <Stat label="Bekleyen başvuru" value={String(pendingCount ?? 0)} />
+        <Stat label="Toplam satış" value={String(sums?.length ?? 0)} />
+        <Stat label="Toplam ciro" value={formatTL(revenue)} />
+        <Stat label="Ajans geliri" value={formatTL(agency)} accent />
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={t.id ? `/admin?durum=${t.id}` : "/admin"}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${durum === t.id ? "bg-ink text-white" : "bg-white text-black/60 hover:text-neon"}`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </div>
+
+      <div className="card overflow-x-auto p-0">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b border-black/5 text-left text-xs tracking-wide text-black/40 uppercase">
+            <tr>
+              <th className="p-4">Oyuncu</th>
+              <th className="p-4">İletişim</th>
+              <th className="p-4">Başvuru</th>
+              <th className="p-4">Fotoğraf</th>
+              <th className="p-4">Durum</th>
+              <th className="p-4" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-black/5">
+            {(talents ?? []).map((t) => (
+              <tr key={t.id} className="hover:bg-neon-soft/30">
+                <td className="p-4 font-semibold">{t.display_name || "—"}<div className="text-xs font-normal text-black/40">{t.city}</div></td>
+                <td className="p-4">{t.profiles?.email}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
+                <td className="p-4">{formatDate(t.created_at)}</td>
+                <td className="p-4">{t.talent_photos?.[0]?.count ?? 0}</td>
+                <td className="p-4"><span className={`chip ${BADGE[t.status]}`}>{LABEL[t.status]}</span></td>
+                <td className="p-4 text-right">
+                  <Link href={`/admin/oyuncu/${t.id}`} className="btn-ghost px-4 py-1.5 text-xs">Yönet</Link>
+                </td>
+              </tr>
+            ))}
+            {!talents?.length && (
+              <tr><td colSpan={6} className="p-8 text-center text-black/50">Kayıt yok.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

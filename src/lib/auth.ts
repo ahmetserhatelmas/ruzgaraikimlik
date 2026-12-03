@@ -1,0 +1,47 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createClient } from "./supabase/server";
+import type { Profile, Role } from "./types";
+
+export const HOME_BY_ROLE: Record<Role, string> = {
+  talent: "/oyuncu",
+  company: "/firma",
+  admin: "/admin",
+};
+
+export async function getSession() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { supabase, user: null, profile: null };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single<Profile>();
+
+  return { supabase, user, profile };
+}
+
+/** Rol uyuşmazsa kullanıcıyı kendi paneline yönlendirir. Admin her yere girebilir. */
+export async function requireRole(role: Role) {
+  const session = await getSession();
+  if (!session.user || !session.profile) redirect("/giris");
+  if (session.profile.role !== role && session.profile.role !== "admin") {
+    redirect(HOME_BY_ROLE[session.profile.role]);
+  }
+  return session as typeof session & { user: NonNullable<typeof session.user>; profile: Profile };
+}
+
+export async function signedPhotoUrls(paths: string[]) {
+  if (paths.length === 0) return {} as Record<string, string>;
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("talent-photos").createSignedUrls(paths, 60 * 60);
+  const map: Record<string, string> = {};
+  data?.forEach((d) => {
+    if (d.path && d.signedUrl) map[d.path] = d.signedUrl;
+  });
+  return map;
+}
