@@ -26,13 +26,14 @@ update public.profiles set role = 'admin' where email = 'ajans@ornek.com';
 | --- | --- |
 | **Oyuncu** | Online başvurur → Beşiktaş ofisinde çekim + ıslak imza → yasaklarını düzenler, kendisini satın alan firmaları ve %80 kazancını görür, isterse hesabını siler. |
 | **Admin** | Başvuruları görür, fotoğrafları yükler ve fiyatlar, ıslak imza tarihini/arşiv no'yu girip oyuncuyu **Aktif** yapar, tüm satışları ve %20 ajans gelirini izler. |
-| **Firma** | Kataloğu filtreler/sıralar, oyuncunun fotoğraf, fiyat ve yasaklarını görür, kullanım türü + süre seçip satın alır, sözleşmeler "Satın alınanlar"da durur. |
+| **Firma** | Kayıt sonrası katalogda fotoğraf, ad ve fiyatı görür. Admin onayından sonra soyad, yasaklar ve satın alma açılır. Sözleşmeler "Satın alınanlar"da durur. |
 
 ## Fiyatlandırma
 
-Her fotoğrafın **taban fiyatı = 3 aylık AI figüran** lisansıdır.
+**AI figüran** her fotoğrafta sabit **2.000 TL** ve sabit **1 yıldır**.
 
-- Süre katsayısı: 3 ay ×1 · 6 ay ×1,7 · 12 ay ×3 · 24 ay ×5
+- AI oyuncu taban fiyatı = 3 aylık ön plan lisansının birim bedelidir
+- Oyuncu süre katsayısı: 3 ay ×1 · 6 ay ×1,7 · 12 ay ×3 · 24 ay ×5
 - AI oyuncu (ön plan) kullanımı ×2
 - Gelir: %80 oyuncu, %20 ajans
 

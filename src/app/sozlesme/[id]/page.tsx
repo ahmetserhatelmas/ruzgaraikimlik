@@ -28,7 +28,7 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
     <div className="min-h-screen bg-[#faf9fc] px-5 py-8 print:bg-white print:p-0">
       <div className="mx-auto max-w-4xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <Link href={back ?? HOME_BY_ROLE[profile.role]} className="inline-flex items-center gap-2 text-sm text-black/50 hover:text-neon">
+          <Link href={back ?? HOME_BY_ROLE[profile.role]} className="btn-ghost">
             <ArrowLeft className="size-4" /> Geri dön
           </Link>
           <PrintButton />

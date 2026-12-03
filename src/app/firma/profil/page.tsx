@@ -13,6 +13,11 @@ export default async function CompanyProfilePage() {
   return (
     <>
       <PageHeader title="Firma bilgileri" desc={profile.email ?? ""} />
+      {company.approved === false && (
+        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Hesabınızın onaylı olması lazım. Onay gelene kadar katalogda yalnızca fotoğraf, ad ve fiyat görünür.
+        </div>
+      )}
       <CompanyForm company={company} />
     </>
   );

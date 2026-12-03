@@ -21,7 +21,7 @@ export default async function TalentSalesPage() {
 
   return (
     <>
-      <PageHeader title="Beni satın alanlar" desc="Yüzünü lisanslayan firmalar, projeler ve kazancın." />
+      <PageHeader title="Kazancım" desc="Lisansların, projelerin ve biriken kazancın." />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Toplam lisans bedeli" value={formatTL(total)} />
         <Stat label="Senin kazancın" value={formatTL(mine)} accent />

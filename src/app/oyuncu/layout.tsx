@@ -12,7 +12,7 @@ export default async function TalentLayout({ children }: LayoutProps<"/oyuncu">)
       items={[
         { href: "/oyuncu", label: "Genel bakış", exact: true },
         { href: "/oyuncu/yasaklar", label: "Haklar & yasaklar" },
-        { href: "/oyuncu/satislar", label: "Beni satın alanlar" },
+        { href: "/oyuncu/satislar", label: "Kazancım" },
         { href: "/oyuncu/profil", label: "Profil & hesap" },
       ]}
     >

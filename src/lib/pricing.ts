@@ -8,8 +8,11 @@ export const DURATIONS = [
   { months: 24, label: "24 ay", multiplier: 5 },
 ] as const;
 
+export const FIGURAN_PRICE = 2000;
+export const FIGURAN_MONTHS = 12;
+
 export const USAGE_TYPES: { value: UsageType; label: string; multiplier: number; hint: string }[] = [
-  { value: "figuran", label: "AI Figüran", multiplier: 1, hint: "Arka plan, kalabalık ve destek sahneler" },
+  { value: "figuran", label: "AI Figüran", multiplier: 1, hint: "Sabit 2.000 TL, 1 yıl" },
   { value: "oyuncu", label: "AI Oyuncu", multiplier: 2, hint: "Ön planda, konuşan / ana karakter" },
 ];
 
@@ -17,6 +20,11 @@ export const TALENT_SHARE = 0.8;
 export const AGENCY_SHARE = 0.2;
 
 export function calcPrice(basePrice: number, usage: UsageType, months: number) {
+  if (usage === "figuran") {
+    const total = FIGURAN_PRICE;
+    const talent = Math.round(total * TALENT_SHARE * 100) / 100;
+    return { total, talent, agency: Math.round((total - talent) * 100) / 100 };
+  }
   const d = DURATIONS.find((x) => x.months === months)?.multiplier ?? 1;
   const u = USAGE_TYPES.find((x) => x.value === usage)?.multiplier ?? 1;
   const total = Math.round(basePrice * d * u * 100) / 100;

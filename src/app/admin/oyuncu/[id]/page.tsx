@@ -29,8 +29,8 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
 
   return (
     <>
-      <Link href="/admin" className="mb-6 inline-flex items-center gap-2 text-sm text-black/50 hover:text-neon">
-        <ArrowLeft className="size-4" /> Oyuncular
+      <Link href="/admin" className="btn-ghost mb-6">
+        <ArrowLeft className="size-4" /> Oyunculara dön
       </Link>
       <PageHeader
         title={talent.display_name || "İsimsiz oyuncu"}
@@ -57,7 +57,7 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
                 <input type="hidden" name="photo_id" value={p.id} />
                 <input type="hidden" name="talent_id" value={talent.id} />
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-black/40">₺</span>
+                  <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı">₺</span>
                   <input name="price" type="number" min={1} defaultValue={p.price} className="input py-1.5" />
                 </div>
                 <label className="flex items-center gap-2 text-xs">

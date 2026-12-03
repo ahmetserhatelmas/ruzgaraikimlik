@@ -7,7 +7,7 @@ import type { Company } from "@/lib/types";
 
 export function CompanyForm({ company }: { company: Company }) {
   const [state, action, pending] = useActionState(updateCompany, undefined);
-  const fields: [keyof Company, string, boolean?][] = [
+  const fields: ["company_name" | "authorized_person" | "tax_office" | "tax_number" | "website", string, boolean?][] = [
     ["company_name", "Firma unvanı", true],
     ["authorized_person", "Yetkili kişi"],
     ["tax_office", "Vergi dairesi"],

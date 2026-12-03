@@ -23,7 +23,7 @@ export function PurchaseTable({
       <table className="w-full min-w-[760px] text-sm">
         <thead className="border-b border-black/5 text-left text-xs tracking-wide text-black/40 uppercase">
           <tr>
-            <th className="p-4">{perspective === "company" ? "Oyuncu" : perspective === "talent" ? "Satın alan firma" : "Taraflar"}</th>
+            <th className="p-4">{perspective === "company" ? "Oyuncu" : perspective === "talent" ? "Firma" : "Taraflar"}</th>
             <th className="p-4">Proje / kullanım</th>
             <th className="p-4">Süre</th>
             <th className="p-4">Durum</th>

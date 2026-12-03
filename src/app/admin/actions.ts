@@ -39,6 +39,16 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   return { message: "Kaydedildi." };
 }
 
+export async function setCompanyApproval(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(form, "company_id");
+  const approved = str(form, "approved") === "true";
+  const { error } = await supabase.from("companies").update({ approved }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/firmalar");
+  revalidatePath("/firma");
+}
+
 export async function addPhoto(input: { talentId: string; path: string; price: number; title: string }) {
   const { supabase } = await requireAdmin();
   if (!(input.price > 0)) return { error: "Fiyat 0'dan büyük olmalı." };

@@ -90,8 +90,9 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">Taban fiyat (₺ · 3 ay figüran)</label>
+          <label className="label">Oyuncu taban fiyatı (₺ · 3 ay)</label>
           <input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} className="input" placeholder="1500" />
+          <p className="mt-1 text-xs text-black/45">AI figüran her fotoğrafta 2.000 TL ve 1 yıldır.</p>
         </div>
         <div>
           <label className="label">Başlık (opsiyonel)</label>

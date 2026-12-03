@@ -189,6 +189,7 @@ async function seed() {
         tax_number: c.tax_number,
         address: c.address,
         website: c.website,
+        approved: true,
       })
       .eq("id", id);
     companyIds.push({ ...c, id });
@@ -217,10 +218,11 @@ async function seed() {
 
       const chosen = [pick(elif), ...Array.from({ length: rnd(6, 9) }, () => pick(photos))];
       for (const ph of chosen) {
+        const usage = Math.random() < 0.6 ? "figuran" : "oyuncu";
         const { data: pid, error } = await client.rpc("purchase_photo", {
           p_photo_id: ph.id,
-          p_usage: Math.random() < 0.6 ? "figuran" : "oyuncu",
-          p_months: pick([3, 6, 6, 12, 12, 24]),
+          p_usage: usage,
+          p_months: usage === "figuran" ? 12 : pick([3, 6, 6, 12, 12, 24]),
           p_project: pick(PROJECTS),
         });
         if (error) throw new Error(`Satın alma: ${error.message}`);

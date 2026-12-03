@@ -37,6 +37,7 @@ export type Company = {
   tax_number: string | null;
   address: string | null;
   website: string | null;
+  approved: boolean;
 };
 
 export type TalentPhoto = {

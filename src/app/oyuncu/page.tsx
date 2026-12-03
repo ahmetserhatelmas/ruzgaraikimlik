@@ -3,6 +3,7 @@ import { Ban, Camera, MapPin, PenLine } from "lucide-react";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
+import { FIGURAN_PRICE } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { Purchase, Talent, TalentPhoto } from "@/lib/types";
 
@@ -62,7 +63,7 @@ export default async function TalentHome() {
                   <img src={urls[p.storage_path]} alt={p.title ?? ""} className="aspect-[3/4] w-full bg-neon-soft object-cover" />
                   <figcaption className="flex items-center justify-between px-3 py-2 text-xs">
                     <span className={p.is_active ? "text-green-600" : "text-black/40"}>{p.is_active ? "● Satışta" : "○ Gizli"}</span>
-                    <span className="font-semibold">{formatTL(p.price)}</span>
+                    <span className="font-semibold">{formatTL(FIGURAN_PRICE)} · 1 yıl</span>
                   </figcaption>
                 </figure>
               ))}

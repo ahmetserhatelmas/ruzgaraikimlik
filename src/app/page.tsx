@@ -31,20 +31,20 @@ const TALENT_STEPS = [
 const COMPANY_STEPS = [
   { icon: Building2, title: "Firma hesabı aç", text: "Unvan ve vergi bilgilerinle kayıt ol, kataloğa anında eriş." },
   { icon: Search, title: "Kataloğu tara", text: "Yaş, cinsiyet, şehir ve fiyata göre sırala. Her oyuncunun yasakları görünür." },
-  { icon: Clock, title: "Süre ve rol seç", text: "AI figüran mı AI oyuncu mu? 3, 6, 12 veya 24 aylık lisans." },
+  { icon: Clock, title: "Süre ve rol seç", text: "AI figüran 2.000 TL ve 1 yıl. AI oyuncu için 3, 6, 12 veya 24 ay." },
   { icon: FileText, title: "Sözleşme anında hazır", text: "Satın aldığın an hak, süre ve yasakları içeren dijital sözleşme oluşur." },
   { icon: ShieldCheck, title: "Arşivin hep elinde", text: "Satın alımlar sayfasında tüm sözleşmelerin ve bitiş tarihleri tek yerde." },
 ];
 
 const WALL = [
-  { img: "13", name: "Ece E.", price: "₺3.200", bans: ["Siyasi", "Kumar"] },
-  { img: "10", name: "Emre K.", price: "₺2.400", bans: ["Alkol"] },
-  { img: "31", name: "Sevgi T.", price: "₺1.800", bans: ["Siyasi", "Şiddet"] },
-  { img: "32", name: "Ali E.", price: "₺2.900", bans: ["Tütün"] },
-  { img: "21", name: "Gizem Ç.", price: "₺3.600", bans: ["Cinsel", "Kumar"] },
-  { img: "06", name: "Can A.", price: "₺2.100", bans: ["Siyasi"] },
-  { img: "26", name: "Barış K.", price: "₺2.600", bans: ["Alkol", "Kripto"] },
-  { img: "01", name: "Elif Y.", price: "₺4.500", bans: ["Siyasi", "Alkol"] },
+  { img: "13", name: "Ece E.", price: "₺2.000", bans: ["Siyasi", "Kumar"] },
+  { img: "10", name: "Emre K.", price: "₺2.000", bans: ["Alkol"] },
+  { img: "31", name: "Sevgi T.", price: "₺2.000", bans: ["Siyasi", "Şiddet"] },
+  { img: "32", name: "Ali E.", price: "₺2.000", bans: ["Tütün"] },
+  { img: "21", name: "Gizem Ç.", price: "₺2.000", bans: ["Cinsel", "Kumar"] },
+  { img: "06", name: "Can A.", price: "₺2.000", bans: ["Siyasi"] },
+  { img: "26", name: "Barış K.", price: "₺2.000", bans: ["Alkol", "Kripto"] },
+  { img: "01", name: "Elif Y.", price: "₺2.000", bans: ["Siyasi", "Alkol"] },
 ];
 
 const FAQ = [
@@ -66,7 +66,7 @@ const FAQ = [
   },
   {
     q: "Firmalar için fiyatlandırma nasıl işliyor?",
-    a: "Her fotoğrafın 3 aylık AI figüran taban fiyatı vardır. Süre uzadıkça birim maliyet düşer; AI oyuncu (ön plan) kullanımı figüran fiyatının iki katıdır. Fiyat satın almadan önce net olarak gösterilir.",
+    a: "AI figüran lisansı her yüz için 2.000 TL ve 1 yıldır. AI oyuncu kullanımında süre 3, 6, 12 veya 24 ay seçilir; bedel fotoğrafın taban fiyatına göre satın almadan önce gösterilir.",
   },
 ];
 
@@ -367,7 +367,7 @@ function HeroVisual() {
         <div className="space-y-2 p-2 pt-4">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold">Elif Y., 27</span>
-            <span className="font-display font-bold text-neon">₺4.500</span>
+            <span className="font-display font-bold text-neon">₺2.000</span>
           </div>
           <div className="flex flex-wrap gap-1">
             <span className="chip-ban px-2 py-0.5 text-[10px]"><Ban className="size-2.5" /> Siyasi</span>

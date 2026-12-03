@@ -29,7 +29,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <Logo />
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</div>
-        <Link href="/" className="text-center text-sm text-black/40 hover:text-neon">
+        <Link href="/" className="btn-ghost mx-auto">
           ← Ana sayfaya dön
         </Link>
       </main>

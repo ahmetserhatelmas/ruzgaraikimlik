@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Ban, Check, FileText } from "lucide-react";
 import { purchasePhoto } from "@/app/firma/actions";
 import { FormMessage } from "@/components/form-message";
-import { calcPrice, DURATIONS, USAGE_TYPES } from "@/lib/pricing";
+import { calcPrice, DURATIONS, FIGURAN_MONTHS, USAGE_TYPES } from "@/lib/pricing";
 import { formatTL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { UsageType } from "@/lib/types";
@@ -45,7 +45,9 @@ export function PurchasePanel({
               className={`relative overflow-hidden rounded-2xl border-2 transition ${p.id === photo?.id ? "border-neon neon-glow" : "border-transparent opacity-70 hover:opacity-100"}`}
             >
               <img src={p.url} alt="" className="aspect-[3/4] w-full object-cover" />
-              <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">{formatTL(p.price)}</span>
+              <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">
+                {formatTL(calcPrice(p.price, usage, usage === "figuran" ? FIGURAN_MONTHS : months).total)}
+              </span>
             </button>
           ))}
         </div>
@@ -54,7 +56,7 @@ export function PurchasePanel({
       <form action={action} className="card h-fit space-y-6 lg:sticky lg:top-8">
         <input type="hidden" name="photo_id" value={photo?.id ?? ""} />
         <input type="hidden" name="usage" value={usage} />
-        <input type="hidden" name="months" value={months} />
+        <input type="hidden" name="months" value={usage === "figuran" ? FIGURAN_MONTHS : months} />
 
         <div>
           <div className="label">Kullanım türü</div>
@@ -63,7 +65,10 @@ export function PurchasePanel({
               <button
                 key={u.value}
                 type="button"
-                onClick={() => setUsage(u.value)}
+                onClick={() => {
+                  setUsage(u.value);
+                  if (u.value === "figuran") setMonths(FIGURAN_MONTHS);
+                }}
                 className={`rounded-2xl border p-3 text-left transition ${usage === u.value ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
               >
                 <div className="text-sm font-bold">{u.label}</div>
@@ -75,18 +80,22 @@ export function PurchasePanel({
 
         <div>
           <div className="label">Lisans süresi</div>
-          <div className="grid grid-cols-4 gap-2">
-            {DURATIONS.map((d) => (
-              <button
-                key={d.months}
-                type="button"
-                onClick={() => setMonths(d.months)}
-                className={`rounded-xl border py-2.5 text-sm font-semibold transition ${months === d.months ? "border-neon bg-neon text-white" : "border-black/10 hover:border-neon/40"}`}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
+          {usage === "figuran" ? (
+            <div className="rounded-xl border border-neon bg-neon-soft px-4 py-3 text-sm font-semibold">1 yıl</div>
+          ) : (
+            <div className="grid grid-cols-4 gap-2">
+              {DURATIONS.map((d) => (
+                <button
+                  key={d.months}
+                  type="button"
+                  onClick={() => setMonths(d.months)}
+                  className={`rounded-xl border py-2.5 text-sm font-semibold transition ${months === d.months ? "border-neon bg-neon text-white" : "border-black/10 hover:border-neon/40"}`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div>
@@ -108,7 +117,8 @@ export function PurchasePanel({
 
         <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
           <div className="flex justify-between text-sm text-white/60">
-            <span>Taban fiyat (3 ay, figüran)</span><span>{formatTL(photo?.price ?? 0)}</span>
+            <span>{usage === "figuran" ? "AI figüran · 1 yıl" : "Taban fiyat (3 ay)"}</span>
+            <span>{usage === "figuran" ? "Sabit lisans" : formatTL(photo?.price ?? 0)}</span>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-sm text-white/60">Toplam lisans bedeli</span>

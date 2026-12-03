@@ -35,6 +35,18 @@ export async function requireRole(role: Role) {
   return session as typeof session & { user: NonNullable<typeof session.user>; profile: Profile };
 }
 
+/** Admin her zaman açık. Kolon henüz yoksa mevcut firmalar kilitlenmesin. */
+export async function companyIsApproved(
+  supabase: Awaited<ReturnType<typeof getSession>>["supabase"],
+  userId: string,
+  role: Role,
+) {
+  if (role === "admin") return true;
+  const { data, error } = await supabase.from("companies").select("approved").eq("id", userId).maybeSingle();
+  if (error) return true;
+  return Boolean(data?.approved);
+}
+
 export async function signedPhotoUrls(paths: string[]) {
   if (paths.length === 0) return {} as Record<string, string>;
   const supabase = await createClient();

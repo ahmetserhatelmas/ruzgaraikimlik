@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { requireRole, signedPhotoUrls } from "@/lib/auth";
+import { companyIsApproved, requireRole, signedPhotoUrls } from "@/lib/auth";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
 import type { Talent, TalentPhoto } from "@/lib/types";
 import { PurchasePanel } from "./purchase-panel";
@@ -10,15 +10,35 @@ export const instant = false;
 
 export default async function TalentDetailPage({ params }: PageProps<"/firma/oyuncu/[id]">) {
   const { id } = await params;
-  const { supabase } = await requireRole("company");
+  const { supabase, user, profile } = await requireRole("company");
+  if (!(await companyIsApproved(supabase, user.id, profile.role))) {
+    return (
+      <div className="card mx-auto max-w-lg p-8 text-center">
+        <h1 className="font-display text-2xl font-bold tracking-tight">Hesabınızın onaylı olması lazım</h1>
+        <p className="mt-3 text-sm leading-relaxed text-black/60">
+          Oyuncu detayını ve satın almayı görmek için Rüzgar Ajans’ın firma hesabınızı onaylaması gerekiyor.
+        </p>
+        <Link href="/firma" className="btn-neon mt-6">Kataloğa dön</Link>
+      </div>
+    );
+  }
 
-  const { data: talent } = await supabase
-    .from("talents")
-    .select("*, talent_photos(*)")
-    .eq("id", id)
-    .eq("status", "active")
-    .maybeSingle<Talent & { talent_photos: TalentPhoto[] }>();
+  const [{ data: talent }, { data: previous }] = await Promise.all([
+    supabase
+      .from("talents")
+      .select("*, talent_photos(*)")
+      .eq("id", id)
+      .eq("status", "active")
+      .maybeSingle<Talent & { talent_photos: TalentPhoto[] }>(),
+    supabase
+      .from("purchases")
+      .select("id")
+      .eq("company_id", user.id)
+      .eq("talent_id", id)
+      .order("created_at", { ascending: false }),
+  ]);
   if (!talent) notFound();
+  const bought = previous ?? [];
 
   const photos = talent.talent_photos.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
   const urls = await signedPhotoUrls(photos.map((p) => p.storage_path));
@@ -26,7 +46,7 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
 
   return (
     <>
-      <Link href="/firma" className="mb-6 inline-flex items-center gap-2 text-sm text-black/50 hover:text-neon">
+      <Link href="/firma" className="btn-ghost mb-6">
         <ArrowLeft className="size-4" /> Kataloğa dön
       </Link>
       <div className="mb-8">
@@ -39,6 +59,15 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
         </div>
         {talent.bio && <p className="mt-4 max-w-2xl text-black/60">{talent.bio}</p>}
       </div>
+
+      {bought.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neon/30 bg-neon-soft px-4 py-3 text-sm">
+          <p className="font-semibold text-neon-deep">Bu kişinin lisansını daha önce satın aldınız.</p>
+          <Link href={bought.length === 1 ? `/sozlesme/${bought[0].id}` : "/firma/satin-alimlar"} className="font-semibold text-neon hover:underline">
+            {bought.length === 1 ? "Sözleşmeyi aç" : `${bought.length} sözleşme`}
+          </Link>
+        </div>
+      )}
 
       {photos.length ? (
         <PurchasePanel
