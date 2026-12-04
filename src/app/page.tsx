@@ -74,7 +74,7 @@ export default function Home() {
   return (
     <div className="overflow-x-clip">
       {/* NAV */}
-      <header className="sticky top-0 z-50 border-b border-black/5 bg-white/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-black/5 bg-white sm:bg-white/75 sm:backdrop-blur-xl">
         <nav className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:px-5 sm:py-0">
           <Logo />
           <div className="hidden items-center gap-8 text-sm font-medium text-black/60 md:flex">
@@ -84,7 +84,7 @@ export default function Home() {
             <a href="#sss" className="hover:text-neon">SSS</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/giris" className="btn-ghost flex-1 sm:flex-none">Giriş yap</Link>
+            <Link href="/giris" prefetch={false} className="btn-ghost flex-1 sm:flex-none">Giriş yap</Link>
             <Link href="/basvuru" prefetch={false} className="btn-neon flex-1 sm:flex-none">Randevu al</Link>
           </div>
         </nav>
@@ -93,8 +93,9 @@ export default function Home() {
       {/* HERO */}
       <section className="relative">
         <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-        <div className="absolute -top-40 left-1/2 size-[46rem] -translate-x-1/2 rounded-full bg-neon/25 blur-[140px]" />
-        <div className="absolute top-40 -right-40 size-96 rounded-full bg-fuchsia-300/40 blur-[120px]" />
+        <div className="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-neon/20 to-transparent md:hidden" />
+        <div className="absolute -top-40 left-1/2 hidden size-[46rem] -translate-x-1/2 rounded-full bg-neon/25 blur-[140px] md:block" />
+        <div className="absolute top-40 -right-40 hidden size-96 rounded-full bg-fuchsia-300/40 blur-[120px] md:block" />
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 pt-16 pb-24 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
           <div>
@@ -116,7 +117,7 @@ export default function Home() {
               <Link href="/basvuru" prefetch={false} className="btn-neon px-7 py-3.5 text-base">
                 Oyuncu olarak başvur <ArrowRight className="size-4" />
               </Link>
-              <Link href="/kayit?tip=firma" className="btn-dark px-7 py-3.5 text-base">
+              <Link href="/kayit?tip=firma" prefetch={false} className="btn-dark px-7 py-3.5 text-base">
                 Firma olarak cast seç
               </Link>
             </div>
@@ -147,7 +148,7 @@ export default function Home() {
       </section>
 
       {/* NEDİR */}
-      <section id="nedir" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-28">
+      <section id="nedir" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-28 [content-visibility:auto]">
         <div className="max-w-3xl">
           <p className="font-mono text-sm font-medium text-neon">{"// bu ne?"}</p>
           <h2 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">
@@ -176,7 +177,7 @@ export default function Home() {
       </section>
 
       {/* OYUNCULAR */}
-      <section id="oyuncular" className="scroll-mt-16 bg-neon-soft/50 py-28">
+      <section id="oyuncular" className="scroll-mt-16 bg-neon-soft/50 py-28 [content-visibility:auto]">
         <div className="mx-auto max-w-7xl px-5">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
@@ -192,9 +193,9 @@ export default function Home() {
       </section>
 
       {/* KAST DUVARI */}
-      <section className="mx-auto max-w-7xl px-5 py-28">
+      <section className="mx-auto max-w-7xl px-5 py-28 [content-visibility:auto]">
         <div className="relative overflow-hidden rounded-[2.5rem] bg-ink p-8 text-white sm:p-14">
-          <div className="absolute -top-24 -right-24 size-96 rounded-full bg-neon/40 blur-[100px]" />
+          <div className="absolute -top-24 -right-24 hidden size-96 rounded-full bg-neon/40 blur-[100px] md:block" />
           <div className="relative flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
               <p className="font-mono text-sm text-neon">{"// kast duvarı"}</p>
@@ -205,7 +206,7 @@ export default function Home() {
                 Firmalar kataloğu böyle görür: fotoğraf, fiyat ve oyuncunun kendi belirlediği yasaklar tek bakışta.
               </p>
             </div>
-            <Link href="/kayit?tip=firma" className="btn-neon">Kataloğa göz at <ArrowRight className="size-4" /></Link>
+            <Link href="/kayit?tip=firma" prefetch={false} className="btn-neon">Kataloğa göz at <ArrowRight className="size-4" /></Link>
           </div>
           <div className="relative mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {WALL.map((w, i) => (
@@ -220,7 +221,7 @@ export default function Home() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {w.bans.map((b) => (
-                      <span key={b} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] backdrop-blur">
+                      <span key={b} className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px]">
                         <Ban className="size-2.5 text-red-400" /> {b}
                       </span>
                     ))}
@@ -233,7 +234,7 @@ export default function Home() {
       </section>
 
       {/* FİRMALAR */}
-      <section id="firmalar" className="mx-auto max-w-7xl scroll-mt-16 px-5 pb-28">
+      <section id="firmalar" className="mx-auto max-w-7xl scroll-mt-16 px-5 pb-28 [content-visibility:auto]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <p className="font-mono text-sm font-medium text-neon">{"// yapım şirketleri için"}</p>
@@ -245,13 +246,13 @@ export default function Home() {
               her satın alma hukuken belgeli.
             </p>
           </div>
-          <Link href="/kayit?tip=firma" className="btn-dark">Firma hesabı aç <ArrowRight className="size-4" /></Link>
+          <Link href="/kayit?tip=firma" prefetch={false} className="btn-dark">Firma hesabı aç <ArrowRight className="size-4" /></Link>
         </div>
         <Steps steps={COMPANY_STEPS} dark />
       </section>
 
       {/* YASAKLAR + SÖZLEŞME */}
-      <section className="border-y border-black/5 bg-[#faf7ff] py-28">
+      <section className="border-y border-black/5 bg-[#faf7ff] py-28 [content-visibility:auto]">
         <div className="mx-auto grid max-w-7xl items-center gap-16 px-5 lg:grid-cols-2">
           <div>
             <p className="font-mono text-sm font-medium text-neon">{"// haklar & yasaklar"}</p>
@@ -275,7 +276,7 @@ export default function Home() {
       </section>
 
       {/* SSS */}
-      <section id="sss" className="mx-auto max-w-4xl scroll-mt-16 px-5 py-28">
+      <section id="sss" className="mx-auto max-w-4xl scroll-mt-16 px-5 py-28 [content-visibility:auto]">
         <p className="text-center font-mono text-sm font-medium text-neon">{"// sık sorulanlar"}</p>
         <h2 className="mt-3 text-center font-display text-4xl font-bold tracking-tight">Aklındakiler</h2>
         <div className="mt-12 space-y-3">
@@ -305,7 +306,7 @@ export default function Home() {
             <Link href="/basvuru" prefetch={false} className="btn bg-white px-7 py-3.5 text-base text-neon-deep hover:bg-ink hover:text-white">
               Oyuncu başvurusu
             </Link>
-            <Link href="/kayit?tip=firma" className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">
+            <Link href="/kayit?tip=firma" prefetch={false} className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">
               Firma kaydı
             </Link>
           </div>
@@ -360,7 +361,7 @@ function HeroVisual() {
           <div className="grid-bg absolute inset-0 opacity-25 invert" />
           <div className="absolute top-[18%] left-1/2 h-[46%] w-[58%] -translate-x-1/2 rounded-[40%] border border-white/70 shadow-[0_0_30px_rgb(176_38_255/0.6)]" />
           <div className="absolute inset-x-4 h-0.5 animate-scan bg-white shadow-[0_0_20px_4px_#b026ff]" />
-          <span className="absolute top-3 left-3 rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
+          <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white">
             ● LİSANSA AÇIK
           </span>
         </div>
@@ -378,7 +379,7 @@ function HeroVisual() {
       </div>
 
       {/* sözleşme bildirimi */}
-      <div className="absolute top-[290px] left-0 z-10 w-64 animate-float rounded-2xl border border-black/5 bg-white/90 p-4 shadow-2xl backdrop-blur [animation-delay:-4s]">
+      <div className="absolute top-[290px] left-0 z-10 w-64 animate-float rounded-2xl border border-black/5 bg-white p-4 shadow-2xl [animation-delay:-4s]">
         <div className="flex items-center gap-3">
           <div className="grid size-10 place-items-center rounded-xl bg-neon-soft text-neon"><FileText className="size-5" /></div>
           <div className="text-xs">
@@ -398,7 +399,7 @@ function HeroVisual() {
 function ContractPreview() {
   return (
     <div className="relative">
-      <div className="absolute -inset-4 rounded-[2rem] bg-neon/20 blur-2xl" />
+      <div className="absolute -inset-4 hidden rounded-[2rem] bg-neon/20 blur-2xl md:block" />
       <div className="relative rounded-3xl border border-black/5 bg-white p-8 shadow-2xl">
         <div className="flex items-center justify-between border-b border-dashed border-black/10 pb-5">
           <div>

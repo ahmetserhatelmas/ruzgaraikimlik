@@ -5,16 +5,22 @@ import "./globals.css";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 const display = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin", "latin-ext"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {

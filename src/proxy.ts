@@ -81,5 +81,18 @@ function isProtected(path: string) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Ana sayfa bu listeye girmez; CDN dosyayı fonksiyon uyandırmadan verir.
+  matcher: [
+    "/giris",
+    "/oyuncu",
+    "/oyuncu/:path*",
+    "/firma",
+    "/firma/:path*",
+    "/admin",
+    "/admin/:path*",
+    "/sozlesme",
+    "/sozlesme/:path*",
+    "/panel",
+    "/panel/:path*",
+  ],
 };
