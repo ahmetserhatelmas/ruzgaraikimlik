@@ -1,0 +1,30 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { slotDayLabel, slotTimeLabel } from "@/lib/format";
+import type { FormState } from "@/app/(auth)/actions";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+export async function bookAppointment(_: FormState, form: FormData): Promise<FormState> {
+  if (!form.get("kvkk")) return { error: "Devam etmek için aydınlatma metnini onaylamalısın." };
+  const slot = str(form, "slot_id");
+  if (!slot) return { error: "Bir randevu saati seç." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("book_appointment", {
+    p_slot: slot,
+    p_name: str(form, "full_name"),
+    p_phone: str(form, "phone"),
+    p_email: str(form, "email"),
+  });
+  if (error) {
+    const message = error.message.replace(/^.*ERROR:\s*/, "").split("\n")[0];
+    return { error: message || "Randevu alınamadı." };
+  }
+
+  const when = data ? `${slotDayLabel(String(data))} · ${slotTimeLabel(String(data))}` : "seçtiğin saat";
+  return {
+    message: `Randevun alındı: ${when}. Beşiktaş ofisinde görüşürüz. Hesabın çekimden sonra ekibimiz tarafından açılacak.`,
+  };
+}

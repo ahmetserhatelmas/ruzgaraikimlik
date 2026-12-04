@@ -53,9 +53,9 @@ export function LoginForm({ initialTab, next }: { initialTab: "oyuncu" | "firma"
       </form>
 
       <p className="mt-8 text-center text-sm text-black/50">
-        Hesabın yok mu?{" "}
-        <Link href={`/kayit?tip=${tab}`} className="font-semibold text-neon hover:underline">
-          {tab === "oyuncu" ? "Oyuncu başvurusu yap" : "Firma hesabı oluştur"}
+        {tab === "oyuncu" ? "Çekim randevun yok mu?" : "Hesabın yok mu?"}{" "}
+        <Link href={tab === "oyuncu" ? "/basvuru" : "/kayit?tip=firma"} className="font-semibold text-neon hover:underline">
+          {tab === "oyuncu" ? "Randevu al" : "Firma hesabı oluştur"}
         </Link>
       </p>
     </div>

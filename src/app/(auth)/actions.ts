@@ -42,7 +42,10 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
-  const role = str(form, "tip") === "firma" ? "company" : "talent";
+  if (str(form, "tip") !== "firma") {
+    return { error: "Oyuncu hesabı buradan açılmaz. Ana sayfadan çekim randevusu alın." };
+  }
+  const role = "company" as const;
   const password = str(form, "password");
   if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
   if (!form.get("kvkk")) return { error: "Devam etmek için aydınlatma metnini onaylamalısınız." };

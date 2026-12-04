@@ -21,7 +21,7 @@ import { Logo } from "@/components/logo";
 import { RESTRICTIONS } from "@/lib/restrictions";
 
 const TALENT_STEPS = [
-  { icon: UserRound, title: "Online başvur", text: "Birkaç dakikada hesabını oluştur. Başvurun ekibimize düşer." },
+  { icon: UserRound, title: "Randevu al", text: "Adını, telefonunu ve e-postanı bırak. Beşiktaş ofisi için boş bir saati seç." },
   { icon: Camera, title: "Beşiktaş'ta çekim", text: "Ofisimize gel, AI üretimine uygun profesyonel çekimini yapalım." },
   { icon: PenLine, title: "Islak imza", text: "Haklarını ve sınırlarını netleştiren sözleşmeyi elden imzala." },
   { icon: Ban, title: "Yasaklarını sen belirle", text: "Alkol, siyaset, kumar… Yüzünün nerede kullanılamayacağına sen karar ver." },
@@ -85,7 +85,7 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <Link href="/giris" className="btn-ghost hidden sm:inline-flex">Giriş yap</Link>
-            <Link href="/kayit" className="btn-neon">Hemen başla</Link>
+            <Link href="/basvuru" className="btn-neon">Randevu al</Link>
           </div>
         </nav>
       </header>
@@ -113,7 +113,7 @@ export default function Home() {
               belli, hukuken temiz dijital cast&apos;e saniyeler içinde ulaşsın.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/kayit?tip=oyuncu" className="btn-neon px-7 py-3.5 text-base">
+              <Link href="/basvuru" className="btn-neon px-7 py-3.5 text-base">
                 Oyuncu olarak başvur <ArrowRight className="size-4" />
               </Link>
               <Link href="/kayit?tip=firma" className="btn-dark px-7 py-3.5 text-base">
@@ -185,7 +185,7 @@ export default function Home() {
                 Bir kez çekil, <span className="neon-text">defalarca kazan.</span>
               </h2>
             </div>
-            <Link href="/kayit?tip=oyuncu" className="btn-neon">Başvurumu yap <ArrowRight className="size-4" /></Link>
+            <Link href="/basvuru" className="btn-neon">Randevu al <ArrowRight className="size-4" /></Link>
           </div>
           <Steps steps={TALENT_STEPS} />
         </div>
@@ -302,7 +302,7 @@ export default function Home() {
             Oyuncuysan çekim randevunu al, yapım şirketiysen kataloğa göz at.
           </p>
           <div className="relative mt-9 flex flex-wrap justify-center gap-3">
-            <Link href="/kayit?tip=oyuncu" className="btn bg-white px-7 py-3.5 text-base text-neon-deep hover:bg-ink hover:text-white">
+            <Link href="/basvuru" className="btn bg-white px-7 py-3.5 text-base text-neon-deep hover:bg-ink hover:text-white">
               Oyuncu başvurusu
             </Link>
             <Link href="/kayit?tip=firma" className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">

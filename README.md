@@ -24,8 +24,8 @@ update public.profiles set role = 'admin' where email = 'ajans@ornek.com';
 
 | Rol | Ne yapar |
 | --- | --- |
-| **Oyuncu** | Online başvurur → Beşiktaş ofisinde çekim + ıslak imza → yasaklarını düzenler, kendisini satın alan firmaları ve %80 kazancını görür, isterse hesabını siler. |
-| **Admin** | Başvuruları görür, fotoğrafları yükler ve fiyatlar, ıslak imza tarihini/arşiv no'yu girip oyuncuyu **Aktif** yapar, tüm satışları ve %20 ajans gelirini izler. |
+| **Oyuncu** | Ana sayfadan çekim randevusu alır. Hesabını kendisi açmaz; admin e-posta ve şifreyle oluşturur. Sonra yasaklarını düzenler ve kazancını görür. |
+| **Admin** | Randevuları yönetir, oyuncuya hesap açar, fotoğrafları yükler ve ıslak imzayı onaylayıp oyuncuyu **Aktif** yapar. |
 | **Firma** | Kayıt sonrası katalogda fotoğraf, ad ve fiyatı görür. Admin onayından sonra soyad, yasaklar ve satın alma açılır. Sözleşmeler "Satın alınanlar"da durur. |
 
 ## Fiyatlandırma
