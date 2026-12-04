@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { Logo } from "@/components/logo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BookingForm, type OpenSlot } from "./booking-form";
@@ -6,6 +7,8 @@ import { BookingForm, type OpenSlot } from "./booking-form";
 export const instant = false;
 
 export default async function BookingPage() {
+  // Saat okuması derleme sırasında değil, istek anında yapılsın.
+  await io();
   const admin = createAdminClient();
   const now = new Date().toISOString();
   const [{ data: slotRows, error }, { data: taken }] = await Promise.all([
