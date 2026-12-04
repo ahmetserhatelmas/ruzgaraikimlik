@@ -17,6 +17,21 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  const path = request.nextUrl.pathname;
+  const isServerAction = request.headers.has("next-action");
+  const hasSession = request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"));
+
+  // Ana sayfa gibi açık adresler Supabase'e sormadan açılsın. Mobilde bu tur sayfayı bekletiyordu.
+  if (!hasSession || (!isProtected(path) && !isServerAction)) {
+    if (!hasSession && isProtected(path) && !isServerAction) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/giris";
+      url.searchParams.set("next", path);
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -49,11 +64,9 @@ export async function proxy(request: NextRequest) {
     user = null;
   }
 
-  const path = request.nextUrl.pathname;
   // Sunucu aksiyonu HTML giriş sayfasına yönlendirilirse istemci
   // "unexpected response" hatası verir; yetkiyi aksiyonun kendisi kontrol eder.
-  const isServerAction = request.headers.has("next-action");
-  if (!user && !isServerAction && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+  if (!user && !isServerAction && isProtected(path)) {
     const url = request.nextUrl.clone();
     url.pathname = "/giris";
     url.searchParams.set("next", path);
@@ -61,6 +74,10 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+function isProtected(path: string) {
+  return PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
 }
 
 export const config = {

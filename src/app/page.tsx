@@ -85,7 +85,7 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <Link href="/giris" className="btn-ghost flex-1 sm:flex-none">Giriş yap</Link>
-            <Link href="/basvuru" className="btn-neon flex-1 sm:flex-none">Randevu al</Link>
+            <Link href="/basvuru" prefetch={false} className="btn-neon flex-1 sm:flex-none">Randevu al</Link>
           </div>
         </nav>
       </header>
@@ -113,7 +113,7 @@ export default function Home() {
               belli, hukuken temiz dijital cast&apos;e saniyeler içinde ulaşsın.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/basvuru" className="btn-neon px-7 py-3.5 text-base">
+              <Link href="/basvuru" prefetch={false} className="btn-neon px-7 py-3.5 text-base">
                 Oyuncu olarak başvur <ArrowRight className="size-4" />
               </Link>
               <Link href="/kayit?tip=firma" className="btn-dark px-7 py-3.5 text-base">
@@ -185,7 +185,7 @@ export default function Home() {
                 Bir kez çekil, <span className="neon-text">defalarca kazan.</span>
               </h2>
             </div>
-            <Link href="/basvuru" className="btn-neon">Randevu al <ArrowRight className="size-4" /></Link>
+            <Link href="/basvuru" prefetch={false} className="btn-neon">Randevu al <ArrowRight className="size-4" /></Link>
           </div>
           <Steps steps={TALENT_STEPS} />
         </div>
@@ -210,7 +210,7 @@ export default function Home() {
           <div className="relative mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {WALL.map((w, i) => (
               <figure key={w.img} className={`group relative overflow-hidden rounded-3xl ${i % 2 ? "sm:translate-y-8" : ""}`}>
-                <img src={`/hero/${w.img}.jpg`} alt="" className="aspect-[3/4] w-full object-cover grayscale-[35%] transition duration-500 group-hover:scale-105 group-hover:grayscale-0" />
+                <img src={`/hero/${w.img}.jpg`} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover grayscale-[35%] transition duration-500 group-hover:scale-105 group-hover:grayscale-0" />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/10 to-transparent" />
                 <div className="absolute inset-x-6 h-px animate-scan bg-neon opacity-0 shadow-[0_0_16px_3px_#b026ff] group-hover:opacity-100" />
                 <figcaption className="absolute inset-x-0 bottom-0 p-4">
@@ -302,7 +302,7 @@ export default function Home() {
             Oyuncuysan çekim randevunu al, yapım şirketiysen kataloğa göz at.
           </p>
           <div className="relative mt-9 flex flex-wrap justify-center gap-3">
-            <Link href="/basvuru" className="btn bg-white px-7 py-3.5 text-base text-neon-deep hover:bg-ink hover:text-white">
+            <Link href="/basvuru" prefetch={false} className="btn bg-white px-7 py-3.5 text-base text-neon-deep hover:bg-ink hover:text-white">
               Oyuncu başvurusu
             </Link>
             <Link href="/kayit?tip=firma" className="btn border border-white/40 px-7 py-3.5 text-base text-white hover:bg-white/10">
@@ -345,7 +345,7 @@ function HeroVisual() {
     <div className="relative mx-auto h-[520px] w-full max-w-[460px]">
       {/* arka kart */}
       <div className="absolute top-6 left-0 w-56 animate-float rounded-3xl border border-black/5 bg-white p-3 shadow-xl [--r:-8deg] [animation-delay:-2s]">
-        <img src="/hero/10.jpg" alt="" className="aspect-[3/4] w-full rounded-2xl object-cover" />
+        <img src="/hero/10.jpg" alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-2xl object-cover" />
         <div className="mt-3 flex items-center justify-between px-1 text-xs">
           <span className="font-semibold">Emre K.</span>
           <span className="text-black/40">AI Figüran</span>
@@ -355,7 +355,7 @@ function HeroVisual() {
       {/* ana kart */}
       <div className="absolute top-14 right-0 w-72 animate-float rounded-[1.75rem] bg-white p-3 neon-glow [--r:4deg]">
         <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-neon-soft">
-          <img src="/hero/01.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+          <img src="/hero/01.jpg" alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-neon/50 via-transparent to-transparent mix-blend-multiply" />
           <div className="grid-bg absolute inset-0 opacity-25 invert" />
           <div className="absolute top-[18%] left-1/2 h-[46%] w-[58%] -translate-x-1/2 rounded-[40%] border border-white/70 shadow-[0_0_30px_rgb(176_38_255/0.6)]" />
