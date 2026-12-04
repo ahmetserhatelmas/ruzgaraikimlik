@@ -75,7 +75,7 @@ export default function Home() {
     <div className="overflow-x-clip">
       {/* NAV */}
       <header className="sticky top-0 z-50 border-b border-black/5 bg-white/75 backdrop-blur-xl">
-        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
+        <nav className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:px-5 sm:py-0">
           <Logo />
           <div className="hidden items-center gap-8 text-sm font-medium text-black/60 md:flex">
             <a href="#nedir" className="hover:text-neon">Bu ne?</a>
@@ -84,8 +84,8 @@ export default function Home() {
             <a href="#sss" className="hover:text-neon">SSS</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/giris" className="btn-ghost hidden sm:inline-flex">Giriş yap</Link>
-            <Link href="/basvuru" className="btn-neon">Randevu al</Link>
+            <Link href="/giris" className="btn-ghost flex-1 sm:flex-none">Giriş yap</Link>
+            <Link href="/basvuru" className="btn-neon flex-1 sm:flex-none">Randevu al</Link>
           </div>
         </nav>
       </header>
