@@ -39,7 +39,7 @@ export function PurchasePanel({
     <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
       <div>
         <div className="overflow-hidden rounded-3xl border border-black/5 bg-white">
-          <img src={photo?.url} alt={talentName} className="aspect-[4/5] w-full bg-neon-soft object-cover" />
+          <img src={photo?.url} alt={talentName} className="aspect-[4/5] w-full bg-neon-soft object-contain" />
         </div>
         <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6">
           {photos.map((p) => (
@@ -49,7 +49,7 @@ export function PurchasePanel({
               onClick={() => setPhotoId(p.id)}
               className={`relative overflow-hidden rounded-2xl border-2 transition ${p.id === photo?.id ? "border-neon neon-glow" : "border-transparent opacity-70 hover:opacity-100"}`}
             >
-              <img src={p.url} alt="" className="aspect-[3/4] w-full object-cover" />
+              <img src={p.url} alt="" className="aspect-[3/4] w-full bg-neon-soft object-contain" />
               <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">
                 {formatTL(calcPrice(p.price, usage, pricedMonths).total)}
               </span>

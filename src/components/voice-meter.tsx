@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { ProgressBar } from "@/components/progress-bar";
 
 function clock(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function fallbackPeaks(bars: number) {
+  return Array.from({ length: bars }, (_, index) => 0.28 + Math.abs(Math.sin(index / 2.4)) * 0.72);
 }
 
 function peaksFrom(buffer: AudioBuffer, bars: number) {
@@ -65,6 +70,7 @@ export function VoiceMeter({ uid }: { uid: string }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [note, setNote] = useState("Hazırlanıyor…");
+  const [readyPercent, setReadyPercent] = useState<number | null>(null);
 
   useEffect(() => {
     const media = mediaRef.current;
@@ -82,30 +88,62 @@ export function VoiceMeter({ uid }: { uid: string }) {
     player.addEventListener("timeupdate", onTime);
     player.addEventListener("ended", onEnd);
 
+    async function readiness() {
+      const status = await fetch(`/api/media/stream/${uid}`, { cache: "no-store" });
+      if (!status.ok) return null;
+      const body = (await status.json()) as { ready?: boolean; percent?: number; downloadReady?: boolean; downloadPercent?: number };
+      const encoding = Math.max(0, Math.min(100, Number(body.percent) || 0));
+      const download = Math.max(0, Math.min(100, Number(body.downloadPercent) || 0));
+      if (!body.ready) return { percent: encoding, open: false, label: "Hazırlanıyor" };
+      if (!body.downloadReady) return { percent: download, open: false, label: "Açılıyor" };
+      return { percent: 100, open: true, label: "Açılıyor" };
+    }
+
     async function load() {
-      for (let attempt = 0; attempt < 8 && !cancelled; attempt++) {
+      const started = Date.now();
+      while (!cancelled && Date.now() - started < 600000) {
         try {
-          const res = await fetch(`/api/media/voice/${uid}`);
+          const step = await readiness();
+          if (cancelled) return;
+          if (!step?.open) {
+            if (step) {
+              setReadyPercent(step.percent);
+              setNote(step.label);
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            continue;
+          }
+          setReadyPercent(100);
+          setNote("Açılıyor");
+          const res = await fetch(`/api/media/voice/${uid}`, { cache: "no-store" });
           if (res.status === 401) {
             setNote("Ses açılamadı.");
             return;
           }
-          if (!res.ok) throw new Error("missing");
+          if (!res.ok) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            continue;
+          }
           const buffer = await res.arrayBuffer();
           if (cancelled) return;
           objectUrl = URL.createObjectURL(new Blob([buffer], { type: "video/mp4" }));
           player.src = objectUrl;
-          const audio = new AudioContext();
-          const decoded = await audio.decodeAudioData(buffer.slice(0));
-          await audio.close();
-          if (cancelled) return;
           const bars = Math.max(48, Math.floor((canvasRef.current?.clientWidth || 320) / 4));
-          peaksRef.current = peaksFrom(decoded, bars);
+          try {
+            const audio = new AudioContext();
+            const decoded = await audio.decodeAudioData(buffer.slice(0));
+            await audio.close();
+            if (cancelled) return;
+            peaksRef.current = peaksFrom(decoded, bars);
+          } catch {
+            peaksRef.current = fallbackPeaks(bars);
+          }
           const canvas = canvasRef.current;
           if (canvas) paint(canvas, peaksRef.current, 0);
+          setNote("");
           return;
         } catch {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         }
       }
       if (!cancelled) setNote("Ses henüz hazır değil.");
@@ -178,16 +216,31 @@ export function VoiceMeter({ uid }: { uid: string }) {
         {playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-0.5" />}
       </button>
       <div className="min-w-0 flex-1">
-        <canvas
-          ref={canvasRef}
-          onClick={seek}
-          className="h-16 w-full cursor-pointer rounded-xl bg-white"
-          aria-label="Ses dalgası"
-        />
-        <div className="mt-1 flex items-center justify-between px-1 text-xs font-medium text-black/50">
-          <span>{note || clock(time)}</span>
-          <span>{clock(duration)}</span>
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            onClick={seek}
+            className={`h-16 w-full rounded-xl bg-white ${note ? "invisible" : "cursor-pointer"}`}
+            aria-label="Ses dalgası"
+          />
+          {note && (
+            <div className="absolute inset-0 flex items-center rounded-xl bg-white px-3">
+              <div className="w-full">
+                {readyPercent !== null && (note === "Hazırlanıyor" || note === "Açılıyor") ? (
+                  <ProgressBar label={note} percent={readyPercent} />
+                ) : (
+                  <p className="text-sm font-medium text-black/55">{note}</p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
+        {!note && (
+          <div className="mt-1 flex items-center justify-between px-1 text-xs font-medium text-black/50">
+            <span>{clock(time)}</span>
+            <span>{clock(duration)}</span>
+          </div>
+        )}
       </div>
     </div>
   );

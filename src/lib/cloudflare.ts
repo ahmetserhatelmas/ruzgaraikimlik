@@ -15,6 +15,8 @@ async function cf(path: string, init?: RequestInit) {
   const { accountId, token } = credentials();
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}${path}`, {
     ...init,
+    cache: "no-store",
+    signal: init?.signal ?? AbortSignal.timeout(12000),
     headers: { Authorization: `Bearer ${token}`, ...(init?.headers ?? {}) },
   });
   const json = (await res.json()) as {
@@ -63,6 +65,48 @@ export async function deleteImage(imageId: string) {
 
 export async function deleteStreamVideo(uid: string) {
   await cf(`/stream/${uid}`, { method: "DELETE" });
+}
+
+function clampPercent(value: number) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+async function streamDownload(uid: string) {
+  try {
+    const downloads = await cf(`/stream/${uid}/downloads`);
+    const current = downloads.default as { status?: string; percentComplete?: number | string } | undefined;
+    if (current?.status) return current;
+  } catch {
+    // İndirme henüz yok.
+  }
+  try {
+    const created = await cf(`/stream/${uid}/downloads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    return created.default as { status?: string; percentComplete?: number | string } | undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function streamReadiness(uid: string) {
+  const video = await cf(`/stream/${uid}`);
+  const status = video.status as { state?: string; pctComplete?: string } | undefined;
+  const encoding = clampPercent(Number(status?.pctComplete ?? 0));
+  if (status?.state !== "ready") {
+    return { ready: false, percent: encoding, downloadReady: false, downloadPercent: 0 };
+  }
+
+  const item = await streamDownload(uid);
+  return {
+    ready: true,
+    percent: 100,
+    downloadReady: item?.status === "ready",
+    downloadPercent: clampPercent(Number(item?.percentComplete ?? 0)),
+  };
 }
 
 export async function ensureStreamDownload(uid: string) {

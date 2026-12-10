@@ -5,11 +5,32 @@ import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { addPhoto, deleteTalentVideo, saveTalentContract, saveTalentVideo } from "@/app/admin/actions";
 import { FormMessage } from "@/components/form-message";
+import { ProgressBar } from "@/components/progress-bar";
 import { VoiceMeter } from "@/components/voice-meter";
 import { streamEmbedUrl } from "@/lib/stream";
 import type { Talent, TalentVideo } from "@/lib/types";
 
-async function uploadToCloudflare(file: File, kind: "photo" | "video" | "voice", talentId: string) {
+function postFile(url: string, file: File, onProgress: (ratio: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("rejected")));
+    xhr.onerror = () => reject(new Error("network"));
+    const body = new FormData();
+    body.append("file", file);
+    xhr.send(body);
+  });
+}
+
+async function uploadToCloudflare(
+  file: File,
+  kind: "photo" | "video" | "voice",
+  talentId: string,
+  onProgress: (ratio: number) => void,
+) {
   const prep = await fetch("/api/media/direct", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -18,11 +39,35 @@ async function uploadToCloudflare(file: File, kind: "photo" | "video" | "voice",
   const data = (await prep.json()) as { uploadURL?: string; id?: string; error?: string };
   if (!prep.ok || !data.uploadURL || !data.id) return { error: data.error || "Yükleme hazırlanamadı." };
 
-  const body = new FormData();
-  body.append("file", file);
-  const uploaded = await fetch(data.uploadURL, { method: "POST", body });
-  if (!uploaded.ok) return { error: "Cloudflare dosyayı almadı." };
+  try {
+    await postFile(data.uploadURL, file, onProgress);
+  } catch {
+    return { error: "Cloudflare dosyayı almadı." };
+  }
   return { id: data.id };
+}
+
+async function waitUntilReady(
+  uid: string,
+  kind: "video" | "voice",
+  onProgress: (percent: number) => void,
+  onPhase: (phase: "process" | "pack") => void,
+) {
+  const started = Date.now();
+  while (Date.now() - started < 600000) {
+    const res = await fetch(`/api/media/stream/${uid}`, { cache: "no-store" });
+    if (res.ok) {
+      const body = (await res.json()) as { ready?: boolean; percent?: number; downloadReady?: boolean; downloadPercent?: number };
+      const encoding = Math.max(0, Math.min(100, Number(body.percent) || 0));
+      const download = Math.max(0, Math.min(100, Number(body.downloadPercent) || 0));
+      const packing = kind === "voice" && Boolean(body.ready) && !body.downloadReady;
+      const open = kind === "voice" ? Boolean(body.downloadReady) : Boolean(body.ready);
+      onPhase(packing ? "pack" : "process");
+      onProgress(packing ? download : encoding);
+      if (open) return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
 }
 
 export function ContractForm({ talent }: { talent: Talent }) {
@@ -66,6 +111,7 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
   const [price, setPrice] = useState("2000");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [names, setNames] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ error?: string; message?: string }>();
 
@@ -76,20 +122,27 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
     if (!(Number(price) > 0)) return setMsg({ error: "Geçerli bir taban fiyat girin." });
 
     setBusy(true);
+    setProgress(0);
     setMsg(undefined);
-    for (const file of files) {
-      const res = await uploadToCloudflare(file, "photo", talentId);
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      const res = await uploadToCloudflare(file, "photo", talentId, (ratio) => {
+        setProgress(((index + ratio) / files.length) * 100);
+      });
       if ("error" in res) {
         setBusy(false);
+        setProgress(null);
         return setMsg({ error: `${file.name}: ${res.error}` });
       }
       const saved = await addPhoto({ talentId, imageId: res.id, price: Number(price), title });
       if (saved.error) {
         setBusy(false);
+        setProgress(null);
         return setMsg({ error: saved.error });
       }
     }
     setBusy(false);
+    setProgress(null);
     setMsg({ message: `${files.length} fotoğraf yüklendi.` });
     if (fileRef.current) fileRef.current.value = "";
     setNames([]);
@@ -124,6 +177,7 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Portre · stüdyo ışığı" />
         </div>
       </div>
+      {progress !== null && <ProgressBar label="Yükleniyor" percent={progress} />}
       <FormMessage state={msg} />
       <button disabled={busy} className="btn-neon">{busy ? "Yükleniyor…" : "Yükle"}</button>
     </form>
@@ -142,6 +196,8 @@ export function VideoUploader({
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<"upload" | "process" | "pack" | null>(null);
+  const [percent, setPercent] = useState(0);
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<{ error?: string; message?: string }>();
   const title = kind === "voice" ? "Ses videosu" : "Video";
@@ -151,16 +207,27 @@ export function VideoUploader({
     const file = fileRef.current?.files?.[0];
     if (!file) return setMsg({ error: "Dosya seçin." });
     setBusy(true);
+    setPhase("upload");
+    setPercent(0);
     setMsg(undefined);
-    const res = await uploadToCloudflare(file, kind, talentId);
+    const res = await uploadToCloudflare(file, kind, talentId, (ratio) => setPercent(ratio * 100));
     if ("error" in res) {
       setBusy(false);
+      setPhase(null);
       return setMsg({ error: res.error });
     }
     const saved = await saveTalentVideo({ talentId, kind, streamUid: res.id });
+    if (saved.error) {
+      setBusy(false);
+      setPhase(null);
+      return setMsg({ error: saved.error });
+    }
+    setPhase("process");
+    setPercent(0);
+    await waitUntilReady(res.id, kind, setPercent, setPhase);
     setBusy(false);
-    if (saved.error) return setMsg({ error: saved.error });
-    setMsg({ message: "Yüklendi. İşlenmesi bir dakika sürebilir." });
+    setPhase(null);
+    setMsg({ message: "Hazır." });
     if (fileRef.current) fileRef.current.value = "";
     setName("");
     router.refresh();
@@ -197,9 +264,17 @@ export function VideoUploader({
             onChange={(e) => setName(e.target.files?.[0]?.name ?? "")}
           />
         </label>
+        {phase && (
+          <ProgressBar
+            label={phase === "upload" ? "Yükleniyor" : phase === "pack" ? "Açılıyor" : "Hazırlanıyor"}
+            percent={percent}
+          />
+        )}
         <FormMessage state={msg} />
         <div className="flex gap-2">
-          <button disabled={busy} className="btn-neon">{busy ? "Yükleniyor…" : existing ? "Yenisiyle değiştir" : "Yükle"}</button>
+          <button disabled={busy} className="btn-neon">
+            {phase === "upload" ? "Yükleniyor…" : phase === "pack" ? "Açılıyor…" : phase === "process" ? "Hazırlanıyor…" : existing ? "Yenisiyle değiştir" : "Yükle"}
+          </button>
         </div>
       </form>
       {existing && (

@@ -22,7 +22,7 @@ export async function GET(_request: Request, context: { params: Promise<{ uid: s
     (profile.role === "company" && (await companyIsApproved(supabase, user.id, profile.role)));
   if (!allowed) return NextResponse.json({ error: "Yetkisiz." }, { status: 401 });
 
-  const upstream = await fetch(streamAudioUrl(uid));
+  const upstream = await fetch(streamAudioUrl(uid), { cache: "no-store" });
   if (!upstream.ok || !upstream.body) return NextResponse.json({ error: "Ses henüz hazır değil." }, { status: 404 });
 
   return new NextResponse(upstream.body, {
