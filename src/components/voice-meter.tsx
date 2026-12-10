@@ -69,17 +69,18 @@ export function VoiceMeter({ uid }: { uid: string }) {
   useEffect(() => {
     const media = mediaRef.current;
     if (!media) return;
+    const player: HTMLVideoElement = media;
     let cancelled = false;
     let objectUrl = "";
     const onReady = () => {
-      setDuration(media.duration || 0);
+      setDuration(player.duration || 0);
       setNote("");
     };
-    const onTime = () => setTime(media.currentTime);
+    const onTime = () => setTime(player.currentTime);
     const onEnd = () => setPlaying(false);
-    media.addEventListener("loadedmetadata", onReady);
-    media.addEventListener("timeupdate", onTime);
-    media.addEventListener("ended", onEnd);
+    player.addEventListener("loadedmetadata", onReady);
+    player.addEventListener("timeupdate", onTime);
+    player.addEventListener("ended", onEnd);
 
     async function load() {
       for (let attempt = 0; attempt < 8 && !cancelled; attempt++) {
@@ -93,7 +94,7 @@ export function VoiceMeter({ uid }: { uid: string }) {
           const buffer = await res.arrayBuffer();
           if (cancelled) return;
           objectUrl = URL.createObjectURL(new Blob([buffer], { type: "video/mp4" }));
-          media.src = objectUrl;
+          player.src = objectUrl;
           const audio = new AudioContext();
           const decoded = await audio.decodeAudioData(buffer.slice(0));
           await audio.close();
@@ -113,10 +114,10 @@ export function VoiceMeter({ uid }: { uid: string }) {
 
     return () => {
       cancelled = true;
-      media.removeEventListener("loadedmetadata", onReady);
-      media.removeEventListener("timeupdate", onTime);
-      media.removeEventListener("ended", onEnd);
-      media.pause();
+      player.removeEventListener("loadedmetadata", onReady);
+      player.removeEventListener("timeupdate", onTime);
+      player.removeEventListener("ended", onEnd);
+      player.pause();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [uid]);
