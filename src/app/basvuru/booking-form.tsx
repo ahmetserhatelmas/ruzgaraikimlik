@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import Link from "next/link";
 import { bookAppointment } from "./actions";
 import { FormMessage } from "@/components/form-message";
 import { slotDayKey, slotDayLabel, slotTimeLabel } from "@/lib/format";
@@ -21,16 +20,6 @@ export function BookingForm({ slots }: { slots: OpenSlot[] }) {
   const [day, setDay] = useState(days[0]?.[0] ?? "");
   const [slotId, setSlotId] = useState(days[0]?.[1].find((slot) => !slot.booked)?.id ?? "");
   const times = days.find(([key]) => key === day)?.[1] ?? [];
-
-  if (state?.message) {
-    return (
-      <div className="card mx-auto max-w-lg text-center">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Randevun hazır</h1>
-        <div className="mt-6"><FormMessage state={state} /></div>
-        <Link href="/" className="btn-ghost mt-6">Ana sayfaya dön</Link>
-      </div>
-    );
-  }
 
   return (
     <form action={action} className="card mx-auto max-w-2xl space-y-6">

@@ -4,8 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import { companyIsApproved, requireRole, signedPhotoUrls } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
-import { VoiceMeter } from "@/components/voice-meter";
-import { streamEmbedUrl } from "@/lib/stream";
 import type { Talent, TalentPhoto, TalentVideo } from "@/lib/types";
 import { PurchasePanel } from "./purchase-panel";
 
@@ -75,35 +73,14 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
         </div>
       )}
 
-      {(promo || voice) && (
-        <section className="mb-8 grid gap-4 lg:grid-cols-2">
-          {promo && (
-            <div>
-              <h2 className="mb-2 font-display text-xl font-bold">Video</h2>
-              <iframe
-                src={streamEmbedUrl(promo.stream_uid)}
-                title="Video"
-                className="aspect-video w-full rounded-2xl border border-black/5 bg-black"
-                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          )}
-          {voice && (
-            <div>
-              <h2 className="mb-2 font-display text-xl font-bold">Ses</h2>
-              <VoiceMeter uid={voice.stream_uid} />
-            </div>
-          )}
-        </section>
-      )}
-
       {photos.length ? (
         <PurchasePanel
           talentName={talent.display_name}
           restrictions={talent.restrictions}
           restrictionsNote={talent.restrictions_note}
           hasMedia={Boolean(promo && voice)}
+          videoUid={promo?.stream_uid}
+          voiceUid={voice?.stream_uid}
           photos={photos.map((p) => ({ id: p.id, url: urls[p.storage_path], price: Number(p.price), title: p.title }))}
         />
       ) : (

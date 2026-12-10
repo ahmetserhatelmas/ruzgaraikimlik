@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { slotDayLabel, slotTimeLabel } from "@/lib/format";
 import type { FormState } from "@/app/(auth)/actions";
@@ -24,7 +26,6 @@ export async function bookAppointment(_: FormState, form: FormData): Promise<For
   }
 
   const when = data ? `${slotDayLabel(String(data))} · ${slotTimeLabel(String(data))}` : "seçtiğin saat";
-  return {
-    message: `Randevun alındı: ${when}. Beşiktaş ofisinde görüşürüz. Hesabın çekimden sonra ekibimiz tarafından açılacak.`,
-  };
+  revalidatePath("/basvuru");
+  redirect(`/basvuru?alindi=${encodeURIComponent(when)}`);
 }

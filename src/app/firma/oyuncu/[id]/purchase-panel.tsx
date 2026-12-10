@@ -4,7 +4,9 @@ import { useActionState, useState } from "react";
 import { Ban, Check, FileText } from "lucide-react";
 import { purchasePhoto } from "@/app/firma/actions";
 import { FormMessage } from "@/components/form-message";
+import { VoiceMeter } from "@/components/voice-meter";
 import { calcPrice, DURATIONS, FIGURAN_MONTHS, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
+import { streamEmbedUrl } from "@/lib/stream";
 import { formatTL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { UsageType } from "@/lib/types";
@@ -19,12 +21,16 @@ export function PurchasePanel({
   restrictionsNote,
   talentName,
   hasMedia,
+  videoUid,
+  voiceUid,
 }: {
   photos: Photo[];
   restrictions: string[];
   restrictionsNote: string | null;
   talentName: string;
   hasMedia: boolean;
+  videoUid?: string;
+  voiceUid?: string;
 }) {
   const [photoId, setPhotoId] = useState(photos[0]?.id);
   const [usage, setUsage] = useState<Choice>("figuran");
@@ -36,7 +42,31 @@ export function PurchasePanel({
   const price = calcPrice(photo?.price ?? 0, usage, pricedMonths);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+    <div>
+      {usage === "medya" && (videoUid || voiceUid) && (
+        <section className="mb-8 grid gap-4 lg:grid-cols-2">
+          {videoUid && (
+            <div>
+              <h2 className="mb-2 font-display text-xl font-bold">Video</h2>
+              <iframe
+                src={streamEmbedUrl(videoUid)}
+                title="Video"
+                className="aspect-video w-full rounded-2xl border border-black/5 bg-black"
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          )}
+          {voiceUid && (
+            <div>
+              <h2 className="mb-2 font-display text-xl font-bold">Ses</h2>
+              <VoiceMeter uid={voiceUid} />
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
       <div>
         <div className="overflow-hidden rounded-3xl border border-black/5 bg-white">
           <img src={photo?.url} alt={talentName} className="aspect-[4/5] w-full bg-neon-soft object-contain" />
@@ -162,6 +192,7 @@ export function PurchasePanel({
           <Check className="size-3.5" /> Faturanız sözleşmeyle birlikte firma bilgilerinize düzenlenir.
         </p>
       </form>
+      </div>
     </div>
   );
 }

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { io } from "next/cache";
 import { Logo } from "@/components/logo";
+import { FormMessage } from "@/components/form-message";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BookingForm, type OpenSlot } from "./booking-form";
 
 export const instant = false;
 
-export default async function BookingPage() {
+export default async function BookingPage({ searchParams }: PageProps<"/basvuru">) {
+  const sp = await searchParams;
+  const bookedAt = typeof sp.alindi === "string" ? sp.alindi : "";
   // Saat okuması derleme sırasında değil, istek anında yapılsın.
   await io();
   const admin = createAdminClient();
@@ -34,6 +37,17 @@ export default async function BookingPage() {
         {error ? (
           <div className="card text-sm text-amber-900">
             Randevu takvimi henüz hazır değil. Supabase SQL editöründe 0004_appointments.sql dosyasını çalıştırın.
+          </div>
+        ) : bookedAt ? (
+          <div className="card mx-auto max-w-lg text-center">
+            <h1 className="font-display text-3xl font-bold tracking-tight">Randevun hazır</h1>
+            <div className="mt-6">
+              <FormMessage state={{ message: `Randevun alındı: ${bookedAt}. Beşiktaş ofisinde görüşürüz. Hesabın çekimden sonra ekibimiz tarafından açılacak.` }} />
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/basvuru" className="btn-neon">Başka randevu al</Link>
+              <Link href="/" className="btn-ghost">Ana sayfaya dön</Link>
+            </div>
           </div>
         ) : (
           <BookingForm slots={slots} />
