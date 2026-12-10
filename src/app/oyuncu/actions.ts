@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { nationalityOf } from "@/lib/nationalities";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { FormState } from "@/app/(auth)/actions";
 
@@ -44,6 +45,7 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
         display_name: fullName,
         bio: str(form, "bio") || null,
         city: str(form, "city") || null,
+        nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
         gender: ["kadin", "erkek", "diger"].includes(gender) ? gender : null,
         birth_year: intOrNull(form, "birth_year"),
         height_cm: intOrNull(form, "height_cm"),
@@ -53,6 +55,7 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
   if (p.error || t.error) return { error: "Kaydedilemedi: " + (p.error ?? t.error)!.message };
 
   revalidatePath("/oyuncu", "layout");
+  revalidatePath("/firma");
   return { message: "Profilin güncellendi." };
 }
 

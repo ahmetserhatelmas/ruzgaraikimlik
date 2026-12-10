@@ -61,6 +61,11 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
             <div className="text-right">
               <div className="font-mono text-xs text-black/40">SÖZLEŞME NO</div>
               <div className="font-mono text-lg font-semibold">{p.contract_no}</div>
+              {profile.role === "company" && p.batch_id && (
+                <Link href={`/firma/satin-alimlar/toplu/${p.batch_id}`} className="mt-3 inline-block text-sm font-semibold text-neon print:hidden">
+                  Toplu alım kaydı
+                </Link>
+              )}
               <span className={`chip mt-2 ${active ? "border-green-200 bg-green-50 text-green-700" : "text-black/50"}`}>
                 {active ? "● Aktif" : "Süresi doldu"}
               </span>

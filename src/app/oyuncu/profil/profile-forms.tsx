@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { deleteMyAccount, updateTalentProfile } from "../actions";
 import { FormMessage } from "@/components/form-message";
+import { NATIONALITIES } from "@/lib/nationalities";
 import type { Profile, Talent } from "@/lib/types";
 
 export function TalentProfileForm({ profile, talent }: { profile: Profile; talent: Talent }) {
@@ -16,6 +17,14 @@ export function TalentProfileForm({ profile, talent }: { profile: Profile; talen
         <Field label="Ad soyad" name="full_name" defaultValue={profile.full_name} required />
         <Field label="Telefon" name="phone" defaultValue={profile.phone ?? ""} />
         <Field label="Şehir" name="city" defaultValue={talent.city ?? ""} />
+        <div>
+          <label className="label">Uyruk</label>
+          <select name="nationality" defaultValue={talent.nationality ?? "Türkiye"} className="input">
+            {NATIONALITIES.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="label">Cinsiyet</label>
           <select name="gender" defaultValue={talent.gender ?? ""} className="input">

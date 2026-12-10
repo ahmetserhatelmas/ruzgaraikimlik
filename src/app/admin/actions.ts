@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { deleteImage, deleteStreamVideo, ensureStreamDownload, imageDeliveryUrl, imageIdFromUrl } from "@/lib/cloudflare";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { nationalityOf } from "@/lib/nationalities";
 import type { FormState } from "@/app/(auth)/actions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -29,12 +30,15 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
       contract_signed_at: signedAt ? new Date(signedAt).toISOString() : null,
       contract_ref: str(form, "contract_ref") || null,
       appearance_tags: str(form, "appearance_tags").split(",").map((t) => t.trim()).filter(Boolean),
+      nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
     })
     .eq("id", id);
   if (error) return { error: error.message };
 
   revalidatePath(`/admin/oyuncu/${id}`);
   revalidatePath("/admin");
+  revalidatePath("/firma");
+  revalidatePath(`/firma/oyuncu/${id}`);
   return { message: "Kaydedildi." };
 }
 
@@ -65,6 +69,7 @@ export async function addAppointmentSlot(_: FormState, form: FormData): Promise<
   if (error) return { error: error.message.includes("duplicate") ? "Bu saat zaten var." : error.message };
   revalidatePath("/admin/randevular");
   revalidatePath("/basvuru");
+  revalidatePath("/basvuru/randevu");
   return { message: "Saat eklendi." };
 }
 
@@ -94,6 +99,7 @@ export async function fillAppointmentDays() {
   if (error) throw new Error(error.message);
   revalidatePath("/admin/randevular");
   revalidatePath("/basvuru");
+  revalidatePath("/basvuru/randevu");
 }
 
 export async function deleteAppointmentSlot(form: FormData) {
@@ -105,6 +111,7 @@ export async function deleteAppointmentSlot(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin/randevular");
   revalidatePath("/basvuru");
+  revalidatePath("/basvuru/randevu");
 }
 
 export async function cancelApplication(form: FormData) {
@@ -113,6 +120,7 @@ export async function cancelApplication(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin/randevular");
   revalidatePath("/basvuru");
+  revalidatePath("/basvuru/randevu");
 }
 
 async function openTalentLogin(input: { email: string; password: string; fullName: string; phone: string }) {

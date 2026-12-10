@@ -8,6 +8,7 @@ import { FormMessage } from "@/components/form-message";
 import { ProgressBar } from "@/components/progress-bar";
 import { VoiceMeter } from "@/components/voice-meter";
 import { streamEmbedUrl } from "@/lib/stream";
+import { NATIONALITIES } from "@/lib/nationalities";
 import type { Talent, TalentVideo } from "@/lib/types";
 
 function postFile(url: string, file: File, onProgress: (ratio: number) => void) {
@@ -94,6 +95,14 @@ export function ContractForm({ talent }: { talent: Talent }) {
           <label className="label">Arşiv / dosya no</label>
           <input name="contract_ref" defaultValue={talent.contract_ref ?? ""} className="input" placeholder="BJK-2026-0142" />
         </div>
+      </div>
+      <div>
+        <label className="label">Uyruk</label>
+        <select name="nationality" defaultValue={talent.nationality ?? "Türkiye"} className="input">
+          {NATIONALITIES.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
       </div>
       <div>
         <label className="label">Görünüm etiketleri (virgülle)</label>

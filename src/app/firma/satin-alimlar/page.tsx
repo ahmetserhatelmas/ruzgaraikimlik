@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { PurchaseTable } from "@/components/purchase-table";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { licensePhotoPaths } from "@/lib/license-photos";
-import { formatTL } from "@/lib/format";
+import { formatDate, formatTL } from "@/lib/format";
 import type { Purchase } from "@/lib/types";
 
 export const instant = false;
@@ -35,6 +36,18 @@ export default async function CompanyPurchasesPage() {
     list.map((p) => [p.id, licensePhotoPaths(photosByTalent.get(p.talent_id ?? "") ?? [], p.photo_path).length]),
   );
   const now = new Date();
+  const batches: { id: string; rows: Purchase[] }[] = [];
+  const seen = new Map<string, Purchase[]>();
+  for (const purchase of list) {
+    if (!purchase.batch_id) continue;
+    const rows = seen.get(purchase.batch_id);
+    if (rows) rows.push(purchase);
+    else {
+      const created = [purchase];
+      seen.set(purchase.batch_id, created);
+      batches.push({ id: purchase.batch_id, rows: created });
+    }
+  }
 
   return (
     <>
@@ -43,6 +56,28 @@ export default async function CompanyPurchasesPage() {
         <Stat label="Aktif lisans" value={String(list.filter((p) => new Date(p.ends_at) > now).length)} accent />
         <Stat label="Toplam sözleşme" value={String(list.length)} />
         <Stat label="Toplam harcama" value={formatTL(list.reduce((s, p) => s + Number(p.total_price), 0))} />
+      </div>
+      {batches.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 font-display text-xl font-bold">Toplu alımlar</h2>
+          <div className="grid gap-3">
+            {batches.map((batch) => (
+              <Link key={batch.id} href={`/firma/satin-alimlar/toplu/${batch.id}`} className="card flex items-center justify-between gap-4">
+                <div>
+                  <div className="font-semibold">{batch.rows[0].project_name}</div>
+                  <div className="text-sm text-black/50">{batch.rows.length} sözleşme · {formatDate(batch.rows[0].created_at)}</div>
+                </div>
+                <div className="font-display text-2xl font-bold text-neon">
+                  {formatTL(batch.rows.reduce((sum, purchase) => sum + Number(purchase.total_price), 0))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-xl font-bold">Sözleşmeler</h2>
+        <span className="text-sm font-semibold text-black/45">Toplam {list.length} sözleşme</span>
       </div>
       <PurchaseTable purchases={list} perspective="company" thumbs={thumbs} photoCounts={photoCounts} />
     </>

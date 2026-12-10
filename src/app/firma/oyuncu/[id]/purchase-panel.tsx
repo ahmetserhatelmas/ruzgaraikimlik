@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { Ban, Check, FileText } from "lucide-react";
 import { purchasePhoto } from "@/app/firma/actions";
+import { addPickedPhoto } from "@/app/firma/cart-actions";
 import { FormMessage } from "@/components/form-message";
 import { VoiceMeter } from "@/components/voice-meter";
-import { calcPrice, DURATIONS, FIGURAN_MONTHS, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
+import { calcPrice, DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, FIGURAN_PRICE, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
 import { streamEmbedUrl } from "@/lib/stream";
 import { formatTL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
@@ -36,10 +38,12 @@ export function PurchasePanel({
   const [usage, setUsage] = useState<Choice>("figuran");
   const [months, setMonths] = useState(12);
   const [state, action, pending] = useActionState(purchasePhoto, undefined);
+  const [cartState, addToCart, cartPending] = useActionState(addPickedPhoto, undefined);
 
   const photo = photos.find((p) => p.id === photoId) ?? photos[0];
   const pricedMonths = usage === "figuran" ? FIGURAN_MONTHS : usage === "medya" ? MEDIA_MONTHS : months;
   const price = calcPrice(photo?.price ?? 0, usage, pricedMonths);
+  const total = usage === "figuran" ? FIGURAN_PICKED_PRICE : price.total;
 
   return (
     <div>
@@ -81,7 +85,7 @@ export function PurchasePanel({
             >
               <img src={p.url} alt="" className="aspect-[3/4] w-full bg-neon-soft object-contain" />
               <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">
-                {formatTL(calcPrice(p.price, usage, pricedMonths).total)}
+                {formatTL(usage === "figuran" ? FIGURAN_PICKED_PRICE : calcPrice(p.price, usage, pricedMonths).total)}
               </span>
             </button>
           ))}
@@ -129,6 +133,12 @@ export function PurchasePanel({
           {usage === "medya" && !hasMedia && (
             <p className="mt-2 text-xs font-medium text-red-600">Bu oyuncunun videosu ve ses dosyası henüz yok.</p>
           )}
+          {usage === "figuran" && (
+            <p className="mt-2 text-xs text-black/50">
+              Profili görerek almak kişi başı {formatTL(FIGURAN_PICKED_PRICE)}.{" "}
+              <Link href="/firma/toplu" className="font-semibold text-neon">Rastgele toplu alım {formatTL(FIGURAN_PRICE)}.</Link>
+            </p>
+          )}
         </div>
 
         <div>
@@ -153,7 +163,7 @@ export function PurchasePanel({
 
         <div>
           <label className="label" htmlFor="project">Proje adı</label>
-          <input id="project" name="project" required className="input" placeholder="Örn. 2027 Bahar Reklam Kampanyası" />
+          <input id="project" name="project" className="input" placeholder="Örn. 2027 Bahar Reklam Kampanyası" />
         </div>
 
         <div className="rounded-2xl border border-red-100 bg-red-50/60 p-4">
@@ -170,12 +180,12 @@ export function PurchasePanel({
 
         <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
           <div className="flex justify-between text-sm text-white/60">
-            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · 1 yıl" : "Taban fiyat (3 ay)"}</span>
-            <span>{usage === "oyuncu" ? formatTL(photo?.price ?? 0) : "Sabit lisans"}</span>
+            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · seçerek · 1 yıl" : "Taban fiyat (3 ay)"}</span>
+            <span>{usage === "oyuncu" ? formatTL(photo?.price ?? 0) : usage === "figuran" ? "Seçerek" : "Sabit lisans"}</span>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-sm text-white/60">Toplam lisans bedeli</span>
-            <span className="font-display text-3xl font-bold text-neon">{formatTL(price.total)}</span>
+            <span className="font-display text-3xl font-bold text-neon">{formatTL(total)}</span>
           </div>
         </div>
 
@@ -184,8 +194,16 @@ export function PurchasePanel({
           <span>Yukarıdaki yasakları ve lisans sözleşmesi şartlarını okudum, kabul ediyorum.</span>
         </label>
 
+        {usage === "figuran" && (
+          <>
+            <FormMessage state={cartState} />
+            <button type="submit" formAction={addToCart} disabled={pending || cartPending || !photo} className="btn-ghost w-full py-3.5">
+              {cartPending ? "Sepete ekleniyor…" : `Sepete ekle · ${formatTL(FIGURAN_PICKED_PRICE)}`}
+            </button>
+          </>
+        )}
         <FormMessage state={state} />
-        <button disabled={pending || !photo || (usage === "medya" && !hasMedia)} className="btn-neon w-full py-3.5 text-base">
+        <button disabled={pending || cartPending || !photo || (usage === "medya" && !hasMedia)} className="btn-neon w-full py-3.5 text-base">
           {pending ? "Sözleşme oluşturuluyor…" : <><FileText className="size-4" /> Satın al ve sözleşmeyi oluştur</>}
         </button>
         <p className="flex items-center justify-center gap-1.5 text-xs text-black/40">

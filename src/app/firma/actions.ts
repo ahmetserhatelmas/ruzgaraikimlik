@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { companyIsApproved, requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DURATIONS, FIGURAN_MONTHS, FIGURAN_PRICE, MEDIA_MONTHS, MEDIA_PRICE, TALENT_SHARE } from "@/lib/pricing";
+import { insertFiguranPurchases } from "@/lib/figuran-purchase";
+import { DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, MEDIA_MONTHS, MEDIA_PRICE, TALENT_SHARE } from "@/lib/pricing";
 import type { FormState } from "@/app/(auth)/actions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -109,6 +110,24 @@ export async function purchasePhoto(_: FormState, form: FormData): Promise<FormS
     redirect(`/sozlesme/${created.id}?yeni=1`);
   }
 
+  if (usage === "figuran") {
+    const created = await insertFiguranPurchases({
+      companyId: user.id,
+      project: str(form, "project"),
+      batchId: null,
+      items: [{ photoId: str(form, "photo_id"), unit: FIGURAN_PICKED_PRICE }],
+    });
+    if ("error" in created) return created;
+    if (created.talentIds.length) {
+      await createAdminClient().from("cart_lines").delete().eq("company_id", user.id).eq("kind", "picked").in("talent_id", created.talentIds);
+    }
+    revalidatePath("/firma", "layout");
+    revalidatePath("/firma/sepet");
+    revalidatePath("/firma/satin-alimlar");
+    revalidatePath("/oyuncu/satislar");
+    redirect(`/sozlesme/${created.ids[0]}?yeni=1`);
+  }
+
   const { data, error } = await supabase.rpc("purchase_photo", {
     p_photo_id: str(form, "photo_id"),
     p_usage: usage,
@@ -116,23 +135,6 @@ export async function purchasePhoto(_: FormState, form: FormData): Promise<FormS
     p_project: str(form, "project"),
   });
   if (error) return { error: error.message };
-
-  if (usage === "figuran") {
-    const purchaseId = String(data);
-    const { data: row } = await supabase
-      .from("purchases")
-      .select("total_price, duration_months")
-      .eq("id", purchaseId)
-      .single();
-    const priced =
-      row &&
-      Number(row.duration_months) === FIGURAN_MONTHS &&
-      Math.round(Number(row.total_price)) === FIGURAN_PRICE;
-    if (!priced) {
-      await createAdminClient().from("purchases").delete().eq("id", purchaseId);
-      return { error: "Figüran lisansı 2.000 TL ve 1 yıl olmalı. İşlem kayda geçmedi." };
-    }
-  }
 
   revalidatePath("/firma/satin-alimlar");
   redirect(`/sozlesme/${data}?yeni=1`);

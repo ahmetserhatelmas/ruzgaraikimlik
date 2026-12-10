@@ -17,6 +17,7 @@ export type Talent = {
   display_name: string;
   bio: string | null;
   city: string | null;
+  nationality: string | null;
   gender: "kadin" | "erkek" | "diger" | null;
   birth_year: number | null;
   height_cm: number | null;
@@ -83,5 +84,6 @@ export type Purchase = {
   company_tax_office: string | null;
   company_address: string | null;
   includes_media?: boolean;
+  batch_id?: string | null;
   created_at: string;
 };

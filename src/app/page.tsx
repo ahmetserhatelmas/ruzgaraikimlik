@@ -30,7 +30,7 @@ const TALENT_STEPS = [
 
 const COMPANY_STEPS = [
   { icon: Building2, title: "Firma hesabı aç", text: "Unvan ve vergi bilgilerinle kayıt ol, kataloğa anında eriş." },
-  { icon: Search, title: "Kataloğu tara", text: "Yaş, cinsiyet, şehir ve fiyata göre sırala. Her oyuncunun yasakları görünür." },
+  { icon: Search, title: "Kataloğu tara", text: "Yaş, cinsiyet ve fiyata göre sırala. Her oyuncunun yasakları görünür." },
   { icon: Clock, title: "Süre ve rol seç", text: "AI figüran 2.000 TL ve 1 yıl. AI oyuncu için 3, 6, 12 veya 24 ay." },
   { icon: FileText, title: "Sözleşme anında hazır", text: "Satın aldığın an hak, süre ve yasakları içeren dijital sözleşme oluşur." },
   { icon: ShieldCheck, title: "Arşivin hep elinde", text: "Satın alımlar sayfasında tüm sözleşmelerin ve bitiş tarihleri tek yerde." },
@@ -136,7 +136,7 @@ export default function Home() {
           <div className="flex w-max animate-marquee gap-10 font-display text-lg font-semibold whitespace-nowrap">
             {Array.from({ length: 2 }).map((_, k) => (
               <div key={k} className="flex gap-10">
-                {["AI Figüran", "AI Oyuncu", "Dijital İkiz", "Lisanslı Yüz", "Islak İmza", "Kazanç Oyuncuya", "Yasaklar Sende", "Beşiktaş Stüdyo"].map((w) => (
+                {["AI Figüran", "AI Oyuncu", "Dijital Karakter", "Lisanslı Yüz", "Islak İmza", "Kazanç Oyuncuya", "Yasaklar Sende", "Beşiktaş Stüdyo"].map((w) => (
                   <span key={w} className="flex items-center gap-10">
                     {w} <span className="text-neon">✦</span>
                   </span>

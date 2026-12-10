@@ -56,7 +56,7 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
       <div className="mb-8">
         <h1 className="font-display text-4xl font-bold tracking-tight">{talent.display_name}</h1>
         <div className="mt-2 flex flex-wrap gap-2">
-          {[age && `${age} yaş`, talent.gender && GENDER_LABEL[talent.gender], talent.city, talent.height_cm && `${talent.height_cm} cm`]
+          {[age && `${age} yaş`, talent.gender && GENDER_LABEL[talent.gender], talent.nationality, talent.city, talent.height_cm && `${talent.height_cm} cm`]
             .filter(Boolean)
             .map((x) => <span key={String(x)} className="chip">{x}</span>)}
           {talent.appearance_tags.map((t) => <span key={t} className="chip border-neon/30 bg-neon-soft text-neon-deep">{t}</span>)}

@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { PageHeader } from "@/components/dashboard-shell";
 import { companyIsApproved, requireRole } from "@/lib/auth";
 import { catalogThumb } from "@/lib/thumb";
-import { ageFrom, GENDER_LABEL } from "@/lib/format";
+import { ageFrom, formatTL, GENDER_LABEL } from "@/lib/format";
+import { FIGURAN_PICKED_PRICE } from "@/lib/pricing";
+import { NATIONALITIES, nationalityOf } from "@/lib/nationalities";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { Talent, TalentPhoto } from "@/lib/types";
 import { CatalogGrid } from "./catalog-grid";
@@ -42,17 +44,22 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
     .order("created_at", { ascending: false });
   if (get("q") && approved) query = query.ilike("display_name", `%${get("q")}%`);
   if (get("cinsiyet")) query = query.eq("gender", get("cinsiyet"));
-  if (approved && get("sehir")) query = query.ilike("city", `%${get("sehir")}%`);
+  const uyruk = nationalityOf(get("uyruk"));
+  if (approved && uyruk) query = query.eq("nationality", uyruk);
   if (approved && serbest.length) query = query.not("restrictions", "ov", `{${serbest.join(",")}}`);
 
-  const [{ data }, { data: sales }, { data: mine }] = await Promise.all([
+  const [{ data }, { data: sales }, { data: mine }, { data: carted }] = await Promise.all([
     query.returns<Row[]>(),
     supabase.rpc("talent_sales_counts"),
     approved
       ? supabase.from("purchases").select("talent_id").eq("company_id", user.id)
       : Promise.resolve({ data: [] as { talent_id: string | null }[] }),
+    approved
+      ? supabase.from("cart_lines").select("talent_id").eq("company_id", user.id).eq("kind", "picked")
+      : Promise.resolve({ data: [] as { talent_id: string | null }[] }),
   ]);
   const owned = new Set((mine ?? []).map((p) => p.talent_id).filter((id): id is string => Boolean(id)));
+  const inCartIds = (carted ?? []).map((row) => row.talent_id).filter((id): id is string => Boolean(id));
 
   const salesMap = new Map(
     ((sales ?? []) as { talent_id: string; sales: number }[]).map((s) => [s.talent_id, Number(s.sales)]),
@@ -90,10 +97,17 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
         title="Cast kataloğu"
         desc={
           approved
-            ? `${rows.length} oyuncu lisanslamaya hazır`
+            ? `${rows.length} oyuncu lisanslamaya hazır. Seçerek figüran ${formatTL(FIGURAN_PICKED_PRICE)}.`
             : "Hesabınız onay bekliyor. Fotoğraf, ad ve fiyat görünür; detay için onay gerekir."
         }
-      />
+      >
+        {approved && (
+          <Link href="/firma/toplu" className="btn-neon">
+            Rastgele toplu · kişi başı 2.000 TL
+            <ArrowRight className="size-4" />
+          </Link>
+        )}
+      </PageHeader>
       {!approved && (
         <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Satın alım yapabilmeniz için hesabınızın onaylanması gerekmektedir.
@@ -113,7 +127,12 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
         </select>
         {approved && (
           <>
-            <input name="sehir" defaultValue={get("sehir")} placeholder="Şehir" className="input" />
+            <select name="uyruk" defaultValue={uyruk} className="input">
+              <option value="">Uyruk · Hepsi</option>
+              {NATIONALITIES.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
             <input name="yas_min" type="number" defaultValue={get("yas_min")} placeholder="Yaş min" className="input" />
             <input name="yas_max" type="number" defaultValue={get("yas_max")} placeholder="Yaş max" className="input" />
             <PermissionFilter options={[...RESTRICTIONS]} selected={serbest} />
@@ -134,15 +153,17 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
       ) : (
         <CatalogGrid
           locked={!approved}
+          inCartIds={inCartIds}
           cards={rows.map((t) => ({
             id: t.id,
             firstName: t.firstName,
             surname: approved ? t.surname : null,
             meta: approved
-              ? [t.age && `${t.age} yaş`, t.gender && GENDER_LABEL[t.gender], t.city, t.height_cm && `${t.height_cm} cm`].filter(Boolean).join(" · ")
+              ? [t.age && `${t.age} yaş`, t.gender && GENDER_LABEL[t.gender], t.nationality, t.city, t.height_cm && `${t.height_cm} cm`].filter(Boolean).join(" · ")
               : null,
             restrictions: approved ? t.restrictions : null,
             photoUrl: catalogThumb(t.photos[0].storage_path),
+            photoId: t.photos[0].id,
             photoCount: t.photos.length,
             sales: t.sales,
             owned: owned.has(t.id),

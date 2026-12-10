@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
 import { Ban, Flame } from "lucide-react";
+import { addPickedToCart, removePickedTalent } from "@/app/firma/cart-actions";
+import { FormMessage } from "@/components/form-message";
 import { formatTL } from "@/lib/format";
-import { FIGURAN_PRICE } from "@/lib/pricing";
+import { FIGURAN_PICKED_PRICE } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
 
 export type CatalogCard = {
   id: string;
+  photoId: string;
   firstName: string;
   surname: string | null;
   meta: string | null;
@@ -19,14 +23,61 @@ export type CatalogCard = {
   owned?: boolean;
 };
 
-export function CatalogGrid({ cards, locked }: { cards: CatalogCard[]; locked: boolean }) {
+export function CatalogGrid({ cards, locked, inCartIds = [] }: { cards: CatalogCard[]; locked: boolean; inCartIds?: string[] }) {
   const [open, setOpen] = useState(false);
+  const [pull, setPull] = useState<CatalogCard | null>(null);
+  const [pulling, startPull] = useTransition();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [held, setHeld] = useState<string[]>(inCartIds);
+  const [state, addToCart, pending] = useActionState(addPickedToCart, undefined);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const inCartKey = inCartIds.join(",");
+
+  useEffect(() => {
+    setHeld(inCartKey ? inCartKey.split(",") : []);
+  }, [inCartKey]);
+
+  useEffect(() => {
+    const ids = new Set(cards.map((card) => card.id));
+    setSelected((current) => current.filter((id) => ids.has(id)));
+  }, [cards]);
+
+  useEffect(() => {
+    if (!state?.message) return;
+    const added = selectedRef.current;
+    setHeld((current) => [...new Set([...current, ...added])]);
+    setSelected([]);
+  }, [state]);
+
+  const inCart = new Set(held);
+
+  function toggle(id: string) {
+    if (inCart.has(id)) {
+      setPull(cards.find((card) => card.id === id) ?? null);
+      return;
+    }
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  }
+
+  function confirmPull() {
+    if (!pull) return;
+    const id = pull.id;
+    startPull(async () => {
+      await removePickedTalent(id);
+      setHeld((current) => current.filter((item) => item !== id));
+      setPull(null);
+    });
+  }
+
+  const chosen = cards.filter((card) => selected.includes(card.id) && !inCart.has(card.id));
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${chosen.length ? "pb-24" : ""}`}>
         {cards.map((t, i) => {
-          const body = <CardBody card={t} index={i} locked={locked} />;
+          const parked = inCart.has(t.id);
+          const body = <CardBody card={t} index={i} locked={locked} shiftBadge={!locked} inCart={parked} />;
           if (locked) {
             return (
               <button
@@ -40,16 +91,68 @@ export function CatalogGrid({ cards, locked }: { cards: CatalogCard[]; locked: b
             );
           }
           return (
-            <Link
+            <div
               key={t.id}
-              href={`/firma/oyuncu/${t.id}`}
-              className="group overflow-hidden rounded-3xl border border-black/[0.07] bg-white transition hover:-translate-y-1 hover:border-neon/40 hover:shadow-[0_20px_50px_-20px_rgb(176_38_255/0.45)]"
+              className={`group relative overflow-hidden rounded-3xl border bg-white transition hover:-translate-y-1 hover:shadow-[0_20px_50px_-20px_rgb(176_38_255/0.45)] ${parked || selected.includes(t.id) ? "border-neon" : "border-black/[0.07] hover:border-neon/40"}`}
             >
-              {body}
-            </Link>
+              <label className="absolute top-3 left-3 z-10 grid size-8 cursor-pointer place-items-center rounded-full bg-white shadow">
+                <input
+                  type="checkbox"
+                  checked={parked || selected.includes(t.id)}
+                  onChange={() => toggle(t.id)}
+                  aria-label={parked ? `${t.firstName} sepette` : `${t.firstName} sepete ekle`}
+                  className="size-4 accent-[#b026ff]"
+                />
+              </label>
+              <Link href={`/firma/oyuncu/${t.id}`} className="block">
+                {body}
+              </Link>
+            </div>
           );
         })}
       </div>
+
+      {chosen.length > 0 && (
+        <form action={addToCart} className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(640px,calc(100%-2rem))] flex-wrap items-center gap-3 rounded-3xl bg-ink px-4 py-3 text-white shadow-2xl">
+          {chosen.map((card) => (
+            <input key={card.id} type="hidden" name="pick" value={`${card.id}|${card.photoId}`} />
+          ))}
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">{chosen.length} figüran</div>
+            <div className="text-xs text-white/60">Seçerek kişi başı {formatTL(FIGURAN_PICKED_PRICE)}</div>
+          </div>
+          {state?.error && <FormMessage state={state} />}
+          <button disabled={pending} className="btn-neon shrink-0">
+            {pending ? "Ekleniyor…" : "Sepete ekle"}
+          </button>
+        </form>
+      )}
+
+      {pull && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" onClick={() => !pulling && setPull(null)}>
+          <div
+            role="dialog"
+            aria-labelledby="sepetten-cikar"
+            className="card w-full max-w-md p-7"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="sepetten-cikar" className="font-display text-2xl font-bold tracking-tight">
+              {[pull.firstName, pull.surname].filter(Boolean).join(" ")} sepetten çıkarılsın mı?
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-black/60">
+              Emin misiniz? Tik kalkar ve bu kişi sepetten çıkar.
+            </p>
+            <div className="mt-6 flex gap-2">
+              <button type="button" className="btn-ghost flex-1" disabled={pulling} onClick={() => setPull(null)}>
+                Vazgeç
+              </button>
+              <button type="button" className="btn-danger flex-1" disabled={pulling} onClick={confirmPull}>
+                {pulling ? "Çıkarılıyor…" : "Evet, çıkar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" onClick={() => setOpen(false)}>
@@ -75,7 +178,7 @@ export function CatalogGrid({ cards, locked }: { cards: CatalogCard[]; locked: b
   );
 }
 
-function CardBody({ card, index, locked }: { card: CatalogCard; index: number; locked: boolean }) {
+function CardBody({ card, index, locked, shiftBadge, inCart }: { card: CatalogCard; index: number; locked: boolean; shiftBadge?: boolean; inCart?: boolean }) {
   return (
     <>
       <div className="relative">
@@ -89,7 +192,7 @@ function CardBody({ card, index, locked }: { card: CatalogCard; index: number; l
           decoding="async"
           className="aspect-[3/4] w-full bg-neon-soft object-cover transition duration-500 group-hover:scale-[1.03]"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur">
+        <span className={`absolute top-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur ${shiftBadge ? "left-14" : "left-3"}`}>
           #{String(index + 1).padStart(2, "0")}
         </span>
         {card.sales > 0 && (
@@ -113,6 +216,7 @@ function CardBody({ card, index, locked }: { card: CatalogCard; index: number; l
               )}
             </div>
             {card.owned && <div className="text-[11px] font-semibold text-neon">Bu lisansı satın aldınız</div>}
+            {inCart && <div className="text-[11px] font-semibold text-neon">Sepette</div>}
             {(locked || card.meta) && (
               <div className={`text-xs text-black/50 ${locked ? "blur-[5px] select-none" : ""}`} aria-hidden={locked}>
                 {locked ? "yaş · şehir" : card.meta}
@@ -120,8 +224,8 @@ function CardBody({ card, index, locked }: { card: CatalogCard; index: number; l
             )}
           </div>
           <div className="text-right">
-            <div className="text-[10px] text-black/40 uppercase">figüran · 1 yıl</div>
-            <div className="font-display font-bold text-neon">{formatTL(FIGURAN_PRICE)}</div>
+            <div className="text-[10px] text-black/40 uppercase">seçerek · 1 yıl</div>
+            <div className="font-display font-bold text-neon">{formatTL(FIGURAN_PICKED_PRICE)}</div>
           </div>
         </div>
         <div className={`flex flex-wrap gap-1 ${locked ? "blur-[5px] select-none" : ""}`} aria-hidden={locked}>

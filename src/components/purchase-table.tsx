@@ -49,6 +49,9 @@ export function PurchaseTable({
                         {perspective === "company" ? p.talent_name : perspective === "talent" ? p.company_name : `${p.talent_name} → ${p.company_name}`}
                       </div>
                       <div className="font-mono text-xs text-black/40">{p.contract_no}</div>
+                      {perspective === "company" && p.batch_id && (
+                        <Link href={`/firma/satin-alimlar/toplu/${p.batch_id}`} className="text-xs font-semibold text-neon">Toplu alım</Link>
+                      )}
                     </div>
                   </div>
                 </td>
