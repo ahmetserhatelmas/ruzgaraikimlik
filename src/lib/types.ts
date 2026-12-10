@@ -40,6 +40,14 @@ export type Company = {
   approved: boolean;
 };
 
+export type TalentVideo = {
+  id: string;
+  talent_id: string;
+  kind: "video" | "voice";
+  stream_uid: string;
+  created_at: string;
+};
+
 export type TalentPhoto = {
   id: string;
   talent_id: string;

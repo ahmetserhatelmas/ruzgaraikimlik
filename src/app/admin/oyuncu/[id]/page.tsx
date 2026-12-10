@@ -7,8 +7,8 @@ import { PurchaseTable } from "@/components/purchase-table";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
-import type { Profile, Purchase, Talent, TalentPhoto } from "@/lib/types";
-import { ContractForm, PhotoUploader } from "./admin-forms";
+import type { Profile, Purchase, Talent, TalentPhoto, TalentVideo } from "@/lib/types";
+import { ContractForm, PhotoUploader, VideoUploader } from "./admin-forms";
 
 export const instant = false;
 
@@ -16,11 +16,12 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
   const { id } = await params;
   const { supabase } = await requireRole("admin");
 
-  const [{ data: talent }, { data: profile }, { data: photos }, { data: purchases }] = await Promise.all([
+  const [{ data: talent }, { data: profile }, { data: photos }, { data: purchases }, { data: videos, error: videoError }] = await Promise.all([
     supabase.from("talents").select("*").eq("id", id).maybeSingle<Talent>(),
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
     supabase.from("talent_photos").select("*").eq("talent_id", id).order("sort_order").returns<TalentPhoto[]>(),
     supabase.from("purchases").select("*").eq("talent_id", id).order("created_at", { ascending: false }).returns<Purchase[]>(),
+    supabase.from("talent_videos").select("*").eq("talent_id", id).returns<TalentVideo[]>(),
   ]);
   if (!talent || !profile) notFound();
 
@@ -41,6 +42,17 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
         <ContractForm talent={talent} />
         <PhotoUploader talentId={talent.id} />
       </div>
+
+      {videoError ? (
+        <div className="card mt-6 text-sm text-amber-900">
+          Video alanı henüz hazır değil. Supabase SQL editöründe 0005_talent_videos.sql dosyasını çalıştırın.
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <VideoUploader talentId={talent.id} kind="video" existing={(videos ?? []).find((v) => v.kind === "video") ?? null} />
+          <VideoUploader talentId={talent.id} kind="voice" existing={(videos ?? []).find((v) => v.kind === "voice") ?? null} />
+        </div>
+      )}
 
       <section className="card mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

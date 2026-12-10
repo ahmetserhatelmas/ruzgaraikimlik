@@ -19,6 +19,7 @@ export default async function CompanyLayout({ children }: LayoutProps<"/firma">)
         { href: "/firma", label: "Cast kataloğu", exact: true },
         { href: "/firma/satin-alimlar", label: "Satın alınanlar" },
         { href: "/firma/profil", label: "Firma bilgileri" },
+        ...(profile.role === "admin" ? [{ href: "/admin", label: "Admin paneline dön" }] : []),
       ]}
     >
       {children}

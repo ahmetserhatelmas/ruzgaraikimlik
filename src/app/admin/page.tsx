@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { createTalentDirect } from "@/app/admin/actions";
+import { DirectAccountForm } from "@/app/admin/randevular/forms";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
@@ -43,6 +45,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   return (
     <>
       <PageHeader title="Oyuncular" desc="Başvuruları yönet, çekim sonrası fotoğraf yükle ve ıslak imzayı onayla." />
+      <div className="mb-8">
+        <DirectAccountForm action={createTalentDirect} />
+      </div>
       <div className="mb-8 grid gap-4 sm:grid-cols-4">
         <Stat label="Bekleyen başvuru" value={String(pendingCount ?? 0)} />
         <Stat label="Toplam satış" value={String(sums?.length ?? 0)} />

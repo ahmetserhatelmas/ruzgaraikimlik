@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
+import { deleteImage, deleteStreamVideo, ensureStreamDownload, imageDeliveryUrl, imageIdFromUrl } from "@/lib/cloudflare";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { FormState } from "@/app/(auth)/actions";
 
@@ -70,6 +71,10 @@ export async function addAppointmentSlot(_: FormState, form: FormData): Promise<
   return { message: "Saat eklendi." };
 }
 
+export async function addDaySlot(form: FormData) {
+  await addAppointmentSlot(undefined, form);
+}
+
 export async function fillAppointmentDays() {
   const { supabase } = await requireAdmin();
   const rows: { starts_at: string; ends_at: string }[] = [];
@@ -113,11 +118,50 @@ export async function cancelApplication(form: FormData) {
   revalidatePath("/basvuru");
 }
 
+async function openTalentLogin(input: { email: string; password: string; fullName: string; phone: string }) {
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: {
+      role: "talent",
+      full_name: input.fullName,
+      phone: input.phone,
+      city: "İstanbul",
+    },
+  });
+  if (error || !data.user) {
+    return { error: error?.message.includes("registered") ? "Bu e-posta ile zaten bir hesap var." : error?.message ?? "Hesap açılamadı." };
+  }
+  return { userId: data.user.id };
+}
+
+export async function createTalentDirect(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const fullName = str(form, "full_name");
+  const phone = str(form, "phone");
+  const email = str(form, "email").toLowerCase();
+  const password = str(form, "password");
+  if (fullName.length < 3) return { error: "Ad soyad girin." };
+  if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
+
+  const created = await openTalentLogin({ email, password, fullName, phone });
+  if ("error" in created) return created;
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/randevular");
+  return { message: `Hesap açıldı. Oyuncu girişi: ${email}` };
+}
+
 export async function createTalentAccount(_: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const applicationId = str(form, "application_id");
   const password = str(form, "password");
+  const email = str(form, "email").toLowerCase();
   if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
 
   const { data: application } = await supabase
     .from("applications")
@@ -128,31 +172,30 @@ export async function createTalentAccount(_: FormState, form: FormData): Promise
   if (application.status === "cancelled") return { error: "İptal edilmiş başvuruya hesap açılmaz." };
   if (application.user_id) return { error: "Bu başvuru için hesap zaten açılmış." };
 
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.createUser({
-    email: application.email,
-    password,
-    email_confirm: true,
-    user_metadata: {
-      role: "talent",
-      full_name: application.full_name,
-      phone: application.phone,
-      city: "İstanbul",
-    },
-  });
-  if (error || !data.user) {
-    return { error: error?.message.includes("registered") ? "Bu e-posta ile zaten bir hesap var." : error?.message ?? "Hesap açılamadı." };
+  if (email !== application.email.toLowerCase()) {
+    const { error: emailError } = await supabase.from("applications").update({ email }).eq("id", application.id);
+    if (emailError) {
+      return { error: emailError.code === "23505" ? "Bu e-posta ile başka bir aktif randevu var." : emailError.message };
+    }
   }
+
+  const created = await openTalentLogin({
+    email,
+    password,
+    fullName: application.full_name,
+    phone: application.phone,
+  });
+  if ("error" in created) return created;
 
   const { error: linkError } = await supabase
     .from("applications")
-    .update({ user_id: data.user.id, status: "account_created" })
+    .update({ user_id: created.userId, status: "account_created" })
     .eq("id", application.id);
   if (linkError) return { error: linkError.message };
 
   revalidatePath("/admin/randevular");
   revalidatePath("/admin");
-  return { message: `Hesap açıldı. Oyuncu girişi: ${application.email}` };
+  return { message: `Hesap açıldı. Oyuncu girişi: ${email}` };
 }
 
 export async function setCompanyApproval(form: FormData) {
@@ -165,9 +208,16 @@ export async function setCompanyApproval(form: FormData) {
   revalidatePath("/firma");
 }
 
-export async function addPhoto(input: { talentId: string; path: string; price: number; title: string }) {
+export async function addPhoto(input: { talentId: string; imageId: string; price: number; title: string }) {
   const { supabase } = await requireAdmin();
   if (!(input.price > 0)) return { error: "Fiyat 0'dan büyük olmalı." };
+
+  let url: string;
+  try {
+    url = await imageDeliveryUrl(input.imageId);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Fotoğraf adresi alınamadı." };
+  }
 
   const { count } = await supabase
     .from("talent_photos")
@@ -176,17 +226,52 @@ export async function addPhoto(input: { talentId: string; path: string; price: n
 
   const { error } = await supabase.from("talent_photos").insert({
     talent_id: input.talentId,
-    storage_path: input.path,
+    storage_path: url,
     price: input.price,
     title: input.title || null,
     sort_order: count ?? 0,
   });
   if (error) {
-    await supabase.storage.from("talent-photos").remove([input.path]);
+    await deleteImage(input.imageId).catch(() => undefined);
     return { error: error.message };
   }
   revalidatePath(`/admin/oyuncu/${input.talentId}`);
   return {};
+}
+
+export async function saveTalentVideo(input: { talentId: string; kind: "video" | "voice"; streamUid: string }) {
+  const { supabase } = await requireAdmin();
+  if (input.kind !== "video" && input.kind !== "voice") return { error: "Geçersiz video türü." };
+
+  const { data: prev } = await supabase
+    .from("talent_videos")
+    .select("stream_uid")
+    .eq("talent_id", input.talentId)
+    .eq("kind", input.kind)
+    .maybeSingle();
+
+  const { error } = await supabase.from("talent_videos").upsert(
+    { talent_id: input.talentId, kind: input.kind, stream_uid: input.streamUid },
+    { onConflict: "talent_id,kind" },
+  );
+  if (error) return { error: error.message.includes("talent_videos") ? "Video tablosu yok. Supabase'de 0005_talent_videos.sql dosyasını çalıştırın." : error.message };
+
+  if (prev?.stream_uid && prev.stream_uid !== input.streamUid) {
+    await deleteStreamVideo(prev.stream_uid).catch(() => undefined);
+  }
+  if (input.kind === "voice") await ensureStreamDownload(input.streamUid);
+  revalidatePath(`/admin/oyuncu/${input.talentId}`);
+  return {};
+}
+
+export async function deleteTalentVideo(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(form, "video_id");
+  const { data: video } = await supabase.from("talent_videos").select("talent_id, stream_uid").eq("id", id).single();
+  if (!video) return;
+  await deleteStreamVideo(video.stream_uid).catch(() => undefined);
+  await supabase.from("talent_videos").delete().eq("id", id);
+  revalidatePath(`/admin/oyuncu/${video.talent_id}`);
 }
 
 export async function updatePhoto(form: FormData) {
@@ -212,8 +297,12 @@ export async function deletePhoto(form: FormData) {
     .eq("photo_path", photo.storage_path);
 
   await supabase.from("talent_photos").delete().eq("id", id);
-  // Satılmış görüntü, sözleşmede gösterilmeye devam etmesi için storage'da kalır.
-  if (!count) await supabase.storage.from("talent-photos").remove([photo.storage_path]);
+  // Satılmış görüntü, sözleşmede gösterilmeye devam etmesi için dosyada kalır.
+  if (!count) {
+    const imageId = imageIdFromUrl(photo.storage_path);
+    if (imageId) await deleteImage(imageId).catch(() => undefined);
+    else await supabase.storage.from("talent-photos").remove([photo.storage_path]);
+  }
 
   revalidatePath(`/admin/oyuncu/${photo.talent_id}`);
 }

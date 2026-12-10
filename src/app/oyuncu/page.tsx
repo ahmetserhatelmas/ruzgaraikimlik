@@ -4,21 +4,26 @@ import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
 import { FIGURAN_PRICE } from "@/lib/pricing";
+import { VoiceMeter } from "@/components/voice-meter";
+import { streamEmbedUrl } from "@/lib/stream";
 import { restrictionLabel } from "@/lib/restrictions";
-import type { Purchase, Talent, TalentPhoto } from "@/lib/types";
+import type { Purchase, Talent, TalentPhoto, TalentVideo } from "@/lib/types";
 
 export const instant = false;
 
 export default async function TalentHome() {
   const { supabase, user } = await requireRole("talent");
 
-  const [{ data: talent }, { data: photos }, { data: purchases }] = await Promise.all([
+  const [{ data: talent }, { data: photos }, { data: purchases }, { data: videos }] = await Promise.all([
     supabase.from("talents").select("*").eq("id", user.id).single<Talent>(),
     supabase.from("talent_photos").select("*").eq("talent_id", user.id).order("sort_order").returns<TalentPhoto[]>(),
     supabase.from("purchases").select("*").eq("talent_id", user.id).order("created_at", { ascending: false }).returns<Purchase[]>(),
+    supabase.from("talent_videos").select("*").eq("talent_id", user.id).returns<TalentVideo[]>(),
   ]);
 
   const urls = await signedPhotoUrls((photos ?? []).map((p) => p.storage_path));
+  const promo = videos?.find((v) => v.kind === "video");
+  const voice = videos?.find((v) => v.kind === "voice");
   const list = purchases ?? [];
   const earned = list.reduce((s, p) => s + Number(p.talent_share), 0);
   const activeCount = list.filter((p) => new Date(p.ends_at) > new Date()).length;
@@ -49,6 +54,32 @@ export default async function TalentHome() {
         <Stat label="Toplam satış" value={String(list.length)} />
         <Stat label="Aktif lisans" value={String(activeCount)} />
       </div>
+
+      {(promo || voice) && (
+        <section className="card mt-8">
+          <h2 className="font-display text-xl font-bold">{promo && voice ? "Video ve ses" : voice ? "Sesin" : "Videoların"}</h2>
+          <div className={`mt-5 grid gap-5 ${promo && voice ? "lg:grid-cols-2" : ""}`}>
+            {promo && (
+              <div>
+                <p className="mb-2 text-sm font-semibold">Video</p>
+                <iframe
+                  src={streamEmbedUrl(promo.stream_uid)}
+                  title="Video"
+                  className="aspect-video w-full rounded-2xl border border-black/5"
+                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            )}
+            {voice && (
+              <div>
+                <p className="mb-2 text-sm font-semibold">Ses</p>
+                <VoiceMeter uid={voice.stream_uid} />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="card">

@@ -1,14 +1,15 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
 import {
   addAppointmentSlot,
-  cancelApplication,
   createTalentAccount,
-  deleteAppointmentSlot,
+  createTalentDirect,
   fillAppointmentDays,
 } from "@/app/admin/actions";
 import { requireRole } from "@/lib/auth";
 import { slotDayLabel, slotTimeLabel } from "@/lib/format";
-import { AccountForm, SlotForm } from "./forms";
+import { AccountForm, CancelForm, DirectAccountForm, SlotForm } from "./forms";
+import { OpenSlots } from "./open-slots";
 
 export const instant = false;
 
@@ -63,6 +64,10 @@ export default async function AppointmentsPage() {
         </div>
       )}
 
+      <div className="mb-8">
+        <DirectAccountForm action={createTalentDirect} />
+      </div>
+
       <div className="mb-8 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <SlotForm action={addAppointmentSlot} />
         <form action={fillAppointmentDays} className="card flex flex-col justify-between">
@@ -108,14 +113,16 @@ export default async function AppointmentsPage() {
                   <td className="p-4">
                     {app.status === "booked" && (
                       <div className="flex flex-col items-start gap-2">
-                        <AccountForm action={createTalentAccount} applicationId={app.id} />
-                        <form action={cancelApplication}>
-                          <input type="hidden" name="application_id" value={app.id} />
-                          <button className="text-xs text-black/45 hover:text-red-600">Randevuyu iptal et</button>
-                        </form>
+                        <AccountForm action={createTalentAccount} applicationId={app.id} email={app.email} />
+                        <CancelForm applicationId={app.id} name={app.full_name} />
                       </div>
                     )}
-                    {app.status === "account_created" && <span className="text-xs text-green-700">Oyuncu girişi açık</span>}
+                    {app.status === "account_created" && app.user_id && (
+                      <Link href={`/admin/oyuncu/${app.user_id}`} className="text-xs font-semibold text-neon hover:underline">
+                        Fotoğraf ve video ekle
+                      </Link>
+                    )}
+                    {app.status === "account_created" && !app.user_id && <span className="text-xs text-green-700">Oyuncu girişi açık</span>}
                   </td>
                 </tr>
               );
@@ -126,19 +133,7 @@ export default async function AppointmentsPage() {
       </div>
 
       <h2 className="mb-3 font-display text-xl font-bold">Boş saatler</h2>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {open.map((slot) => (
-          <form key={slot.id} action={deleteAppointmentSlot} className="flex items-center justify-between rounded-2xl border border-black/5 bg-white px-4 py-3">
-            <input type="hidden" name="slot_id" value={slot.id} />
-            <div>
-              <div className="text-sm font-semibold">{slotDayLabel(slot.starts_at)}</div>
-              <div className="text-xs text-black/45">{slotTimeLabel(slot.starts_at)}</div>
-            </div>
-            <button className="text-xs font-semibold text-black/40 hover:text-red-600">Sil</button>
-          </form>
-        ))}
-        {!open.length && <p className="text-sm text-black/50">Açık saat yok.</p>}
-      </div>
+      <OpenSlots slots={open.map((slot) => ({ id: slot.id, starts_at: slot.starts_at }))} />
     </>
   );
 }

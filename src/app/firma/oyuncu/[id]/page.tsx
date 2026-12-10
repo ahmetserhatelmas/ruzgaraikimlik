@@ -2,8 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { companyIsApproved, requireRole, signedPhotoUrls } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
-import type { Talent, TalentPhoto } from "@/lib/types";
+import { VoiceMeter } from "@/components/voice-meter";
+import { streamEmbedUrl } from "@/lib/stream";
+import type { Talent, TalentPhoto, TalentVideo } from "@/lib/types";
 import { PurchasePanel } from "./purchase-panel";
 
 export const instant = false;
@@ -23,7 +26,7 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
     );
   }
 
-  const [{ data: talent }, { data: previous }] = await Promise.all([
+  const [{ data: talent }, { data: previous }, { data: videos }] = await Promise.all([
     supabase
       .from("talents")
       .select("*, talent_photos(*)")
@@ -36,11 +39,14 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
       .eq("company_id", user.id)
       .eq("talent_id", id)
       .order("created_at", { ascending: false }),
+    createAdminClient().from("talent_videos").select("*").eq("talent_id", id).returns<TalentVideo[]>(),
   ]);
   if (!talent) notFound();
   const bought = previous ?? [];
 
   const photos = talent.talent_photos.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
+  const promo = videos?.find((v) => v.kind === "video");
+  const voice = videos?.find((v) => v.kind === "voice");
   const urls = await signedPhotoUrls(photos.map((p) => p.storage_path));
   const age = ageFrom(talent.birth_year);
 
@@ -67,6 +73,29 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
             {bought.length === 1 ? "Sözleşmeyi aç" : `${bought.length} sözleşme`}
           </Link>
         </div>
+      )}
+
+      {(promo || voice) && (
+        <section className="mb-8 grid gap-4 lg:grid-cols-2">
+          {promo && (
+            <div>
+              <h2 className="mb-2 font-display text-xl font-bold">Video</h2>
+              <iframe
+                src={streamEmbedUrl(promo.stream_uid)}
+                title="Video"
+                className="aspect-video w-full rounded-2xl border border-black/5 bg-black"
+                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          )}
+          {voice && (
+            <div>
+              <h2 className="mb-2 font-display text-xl font-bold">Ses</h2>
+              <VoiceMeter uid={voice.stream_uid} />
+            </div>
+          )}
+        </section>
       )}
 
       {photos.length ? (

@@ -48,10 +48,15 @@ export async function companyIsApproved(
 }
 
 export async function signedPhotoUrls(paths: string[]) {
-  if (paths.length === 0) return {} as Record<string, string>;
-  const supabase = await createClient();
-  const { data } = await supabase.storage.from("talent-photos").createSignedUrls(paths, 60 * 60);
   const map: Record<string, string> = {};
+  const stored: string[] = [];
+  for (const path of paths) {
+    if (path.startsWith("https://") || path.startsWith("http://")) map[path] = path;
+    else stored.push(path);
+  }
+  if (stored.length === 0) return map;
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("talent-photos").createSignedUrls(stored, 60 * 60);
   data?.forEach((d) => {
     if (d.path && d.signedUrl) map[d.path] = d.signedUrl;
   });
