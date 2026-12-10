@@ -4,10 +4,12 @@ import { useActionState, useState } from "react";
 import { Ban, Check, FileText } from "lucide-react";
 import { purchasePhoto } from "@/app/firma/actions";
 import { FormMessage } from "@/components/form-message";
-import { calcPrice, DURATIONS, FIGURAN_MONTHS, USAGE_TYPES } from "@/lib/pricing";
+import { calcPrice, DURATIONS, FIGURAN_MONTHS, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
 import { formatTL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { UsageType } from "@/lib/types";
+
+type Choice = UsageType | "medya";
 
 type Photo = { id: string; url: string; price: number; title: string | null };
 
@@ -16,19 +18,22 @@ export function PurchasePanel({
   restrictions,
   restrictionsNote,
   talentName,
+  hasMedia,
 }: {
   photos: Photo[];
   restrictions: string[];
   restrictionsNote: string | null;
   talentName: string;
+  hasMedia: boolean;
 }) {
   const [photoId, setPhotoId] = useState(photos[0]?.id);
-  const [usage, setUsage] = useState<UsageType>("figuran");
+  const [usage, setUsage] = useState<Choice>("figuran");
   const [months, setMonths] = useState(12);
   const [state, action, pending] = useActionState(purchasePhoto, undefined);
 
   const photo = photos.find((p) => p.id === photoId) ?? photos[0];
-  const price = calcPrice(photo?.price ?? 0, usage, months);
+  const pricedMonths = usage === "figuran" ? FIGURAN_MONTHS : usage === "medya" ? MEDIA_MONTHS : months;
+  const price = calcPrice(photo?.price ?? 0, usage, pricedMonths);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
@@ -46,7 +51,7 @@ export function PurchasePanel({
             >
               <img src={p.url} alt="" className="aspect-[3/4] w-full object-cover" />
               <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">
-                {formatTL(calcPrice(p.price, usage, usage === "figuran" ? FIGURAN_MONTHS : months).total)}
+                {formatTL(calcPrice(p.price, usage, pricedMonths).total)}
               </span>
             </button>
           ))}
@@ -56,11 +61,11 @@ export function PurchasePanel({
       <form action={action} className="card h-fit space-y-6 lg:sticky lg:top-8">
         <input type="hidden" name="photo_id" value={photo?.id ?? ""} />
         <input type="hidden" name="usage" value={usage} />
-        <input type="hidden" name="months" value={usage === "figuran" ? FIGURAN_MONTHS : months} />
+        <input type="hidden" name="months" value={pricedMonths} />
 
         <div>
           <div className="label">Kullanım türü</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             {USAGE_TYPES.map((u) => (
               <button
                 key={u.value}
@@ -75,12 +80,26 @@ export function PurchasePanel({
                 <div className="mt-0.5 text-[11px] leading-tight text-black/50">{u.hint}</div>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setUsage("medya");
+                setMonths(MEDIA_MONTHS);
+              }}
+              className={`rounded-2xl border p-3 text-left transition ${usage === "medya" ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
+            >
+              <div className="text-sm font-bold">Video ve ses</div>
+              <div className="mt-0.5 text-[11px] leading-tight text-black/50">Fotoğraf, video ve ses. Sabit 5.000 TL, 1 yıl</div>
+            </button>
           </div>
+          {usage === "medya" && !hasMedia && (
+            <p className="mt-2 text-xs font-medium text-red-600">Bu oyuncunun videosu ve ses dosyası henüz yok.</p>
+          )}
         </div>
 
         <div>
           <div className="label">Lisans süresi</div>
-          {usage === "figuran" ? (
+          {usage === "figuran" || usage === "medya" ? (
             <div className="rounded-xl border border-neon bg-neon-soft px-4 py-3 text-sm font-semibold">1 yıl</div>
           ) : (
             <div className="grid grid-cols-4 gap-2">
@@ -117,8 +136,8 @@ export function PurchasePanel({
 
         <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
           <div className="flex justify-between text-sm text-white/60">
-            <span>{usage === "figuran" ? "AI figüran · 1 yıl" : "Taban fiyat (3 ay)"}</span>
-            <span>{usage === "figuran" ? "Sabit lisans" : formatTL(photo?.price ?? 0)}</span>
+            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · 1 yıl" : "Taban fiyat (3 ay)"}</span>
+            <span>{usage === "oyuncu" ? formatTL(photo?.price ?? 0) : "Sabit lisans"}</span>
           </div>
           <div className="flex items-end justify-between">
             <span className="text-sm text-white/60">Toplam lisans bedeli</span>
@@ -132,7 +151,7 @@ export function PurchasePanel({
         </label>
 
         <FormMessage state={state} />
-        <button disabled={pending || !photo} className="btn-neon w-full py-3.5 text-base">
+        <button disabled={pending || !photo || (usage === "medya" && !hasMedia)} className="btn-neon w-full py-3.5 text-base">
           {pending ? "Sözleşme oluşturuluyor…" : <><FileText className="size-4" /> Satın al ve sözleşmeyi oluştur</>}
         </button>
         <p className="flex items-center justify-center gap-1.5 text-xs text-black/40">

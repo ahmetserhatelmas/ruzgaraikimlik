@@ -103,6 +103,7 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
           talentName={talent.display_name}
           restrictions={talent.restrictions}
           restrictionsNote={talent.restrictions_note}
+          hasMedia={Boolean(promo && voice)}
           photos={photos.map((p) => ({ id: p.id, url: urls[p.storage_path], price: Number(p.price), title: p.title }))}
         />
       ) : (

@@ -4,7 +4,8 @@ import { ArrowLeft, Ban, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { getSession, HOME_BY_ROLE, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatDateTime, formatTL } from "@/lib/format";
-import { USAGE_TYPES } from "@/lib/pricing";
+import { LicenseDownloads } from "@/components/license-downloads";
+import { isMediaLicense, usageLabel } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { Purchase } from "@/lib/types";
 import { PrintButton } from "./print-button";
@@ -20,7 +21,8 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
   if (!p) notFound();
 
   const urls = await signedPhotoUrls([p.photo_path]);
-  const usage = USAGE_TYPES.find((u) => u.value === p.usage_type);
+  const media = isMediaLicense(p);
+  const usageName = usageLabel(p.usage_type, p);
   const active = new Date(p.ends_at) > new Date();
   const back = profile.role === "company" ? "/firma/satin-alimlar" : profile.role === "talent" ? "/oyuncu/satislar" : "/admin/satislar";
 
@@ -45,7 +47,7 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
             <div>
               <Logo />
               <h1 className="mt-6 font-display text-3xl font-bold tracking-tight">Görüntü Lisans Sözleşmesi</h1>
-              <p className="text-sm text-black/50">AI figüran / AI oyuncu kullanım hakkı devri</p>
+              <p className="text-sm text-black/50">{media ? "Fotoğraf, video ve ses dosyası lisansıdır" : "AI figüran / AI oyuncu kullanım hakkı devri"}</p>
             </div>
             <div className="text-right">
               <div className="font-mono text-xs text-black/40">SÖZLEŞME NO</div>
@@ -75,7 +77,7 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
           </section>
 
           <section className="grid grid-cols-2 gap-4 rounded-2xl bg-[#faf7ff] p-6 sm:grid-cols-4">
-            <Fact k="Kullanım türü" v={usage?.label ?? p.usage_type} />
+            <Fact k="Kullanım türü" v={usageName} />
             <Fact k="Proje" v={p.project_name} />
             <Fact k="Başlangıç" v={formatDate(p.starts_at)} />
             <Fact k="Bitiş" v={formatDate(p.ends_at)} />
@@ -84,6 +86,16 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
             {profile.role !== "company" && <Fact k="Oyuncu payı" v={formatTL(p.talent_share)} />}
             {profile.role === "admin" && <Fact k="Ajans payı" v={formatTL(p.agency_share)} />}
           </section>
+
+          {profile.role === "company" && media && active && (
+            <section className="mt-6 print:hidden">
+              <h2 className="font-display text-lg font-bold">Dosyalarınız</h2>
+              <p className="mt-1 text-sm text-black/50">Bu lisans size özel. Fotoğrafı, videoyu ve ses dosyasını süre bitene kadar indirebilirsiniz.</p>
+              <div className="mt-3">
+                <LicenseDownloads purchaseId={p.id} />
+              </div>
+            </section>
+          )}
 
           <section className="mt-8 rounded-2xl border border-red-100 bg-red-50/60 p-6">
             <h2 className="font-display text-lg font-bold text-red-800">Kullanım yasakları</h2>
@@ -101,7 +113,8 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
           <section className="prose-sm mt-8 space-y-3 text-sm leading-relaxed text-black/70">
             <h2 className="font-display text-lg font-bold text-ink">Genel hükümler</h2>
             <ol className="list-decimal space-y-2 pl-5">
-              <li>Lisans alan, yukarıda belirtilen görüntüyü yalnızca belirtilen proje kapsamında ve {usage?.label} olarak, yapay zekâ destekli görsel/işitsel üretimlerde referans olarak kullanma hakkına sahiptir.</li>
+              <li>Lisans alan, yukarıda belirtilen görüntüyü yalnızca belirtilen proje kapsamında ve {usageName} olarak, yapay zekâ destekli görsel/işitsel üretimlerde referans olarak kullanma hakkına sahiptir.</li>
+              {media && <li>Lisans süresince fotoğraf, video ve ses dosyası yalnızca bu sözleşmeyi satın alan firmanın hesabından indirilebilir. Süre bitince indirme kapanır.</li>}
               <li>Lisans {formatDate(p.starts_at)} tarihinde başlar ve {formatDate(p.ends_at)} tarihinde sona erer. Süre sonunda yeni üretim yapılamaz; süre içinde yayınlanmış içeriklerin durumu taraflarca ayrıca belirlenir.</li>
               <li>Lisans münhasır değildir; oyuncu aynı görüntüyü başka firmalara da lisanslayabilir.</li>
               <li>Lisans alan, görüntüyü üçüncü kişilere devredemez, alt lisans veremez ve görüntüyü yapay zekâ modellerinin genel eğitimi amacıyla kullanamaz.</li>

@@ -259,7 +259,7 @@ export async function saveTalentVideo(input: { talentId: string; kind: "video" |
   if (prev?.stream_uid && prev.stream_uid !== input.streamUid) {
     await deleteStreamVideo(prev.stream_uid).catch(() => undefined);
   }
-  if (input.kind === "voice") await ensureStreamDownload(input.streamUid);
+  await ensureStreamDownload(input.streamUid);
   revalidatePath(`/admin/oyuncu/${input.talentId}`);
   return {};
 }

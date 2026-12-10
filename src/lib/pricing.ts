@@ -10,6 +10,8 @@ export const DURATIONS = [
 
 export const FIGURAN_PRICE = 2000;
 export const FIGURAN_MONTHS = 12;
+export const MEDIA_PRICE = 5000;
+export const MEDIA_MONTHS = 12;
 
 export const USAGE_TYPES: { value: UsageType; label: string; multiplier: number; hint: string }[] = [
   { value: "figuran", label: "AI Figüran", multiplier: 1, hint: "Sabit 2.000 TL, 1 yıl" },
@@ -19,7 +21,34 @@ export const USAGE_TYPES: { value: UsageType; label: string; multiplier: number;
 export const TALENT_SHARE = 0.8;
 export const AGENCY_SHARE = 0.2;
 
-export function calcPrice(basePrice: number, usage: UsageType, months: number) {
+export function isMediaLicense(purchase: {
+  includes_media?: boolean;
+  total_price: number;
+  unit_price: number;
+  duration_months: number;
+}) {
+  if (purchase.includes_media) return true;
+  return (
+    purchase.duration_months === MEDIA_MONTHS &&
+    Math.round(Number(purchase.total_price)) === MEDIA_PRICE &&
+    Math.round(Number(purchase.unit_price)) === MEDIA_PRICE
+  );
+}
+
+export function usageLabel(
+  usage: UsageType,
+  purchase?: { includes_media?: boolean; total_price: number; unit_price: number; duration_months: number },
+) {
+  if (purchase && isMediaLicense(purchase)) return "Video ve ses";
+  return USAGE_TYPES.find((item) => item.value === usage)?.label ?? usage;
+}
+
+export function calcPrice(basePrice: number, usage: UsageType | "medya", months: number) {
+  if (usage === "medya") {
+    const total = MEDIA_PRICE;
+    const talent = Math.round(total * TALENT_SHARE * 100) / 100;
+    return { total, talent, agency: Math.round((total - talent) * 100) / 100 };
+  }
   if (usage === "figuran") {
     const total = FIGURAN_PRICE;
     const talent = Math.round(total * TALENT_SHARE * 100) / 100;

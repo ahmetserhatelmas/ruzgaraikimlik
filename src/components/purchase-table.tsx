@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate, formatTL } from "@/lib/format";
-import { USAGE_TYPES } from "@/lib/pricing";
+import { LicenseDownloads } from "@/components/license-downloads";
+import { isMediaLicense, usageLabel } from "@/lib/pricing";
 import type { Purchase } from "@/lib/types";
 
 /** Oyuncu, firma ve admin panellerinde ortak sözleşme listesi. */
@@ -51,7 +52,7 @@ export function PurchaseTable({
                 </td>
                 <td className="p-4">
                   <div className="font-medium">{p.project_name}</div>
-                  <div className="text-xs text-black/40">{USAGE_TYPES.find((u) => u.value === p.usage_type)?.label}</div>
+                  <div className="text-xs text-black/40">{usageLabel(p.usage_type, p)}</div>
                 </td>
                 <td className="p-4">
                   <div>{p.duration_months} ay</div>
@@ -75,7 +76,10 @@ export function PurchaseTable({
                   )}
                 </td>
                 <td className="p-4 text-right">
-                  <Link href={`/sozlesme/${p.id}`} className="btn-ghost px-4 py-1.5 text-xs">Sözleşme</Link>
+                  <div className="flex flex-col items-end gap-2">
+                    <Link href={`/sozlesme/${p.id}`} className="btn-ghost px-4 py-1.5 text-xs">Sözleşme</Link>
+                    {perspective === "company" && isMediaLicense(p) && active && <LicenseDownloads purchaseId={p.id} />}
+                  </div>
                 </td>
               </tr>
             );

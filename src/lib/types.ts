@@ -82,5 +82,6 @@ export type Purchase = {
   company_tax_number: string | null;
   company_tax_office: string | null;
   company_address: string | null;
+  includes_media?: boolean;
   created_at: string;
 };
