@@ -29,9 +29,10 @@ export async function sendAppointmentEmail(input: { to: string; name: string; st
         <p style="margin:0 0 8px;"><strong>Gün:</strong> ${escapeHtml(day)}</p>
         <p style="margin:0 0 8px;"><strong>Saat:</strong> ${escapeHtml(time)}</p>
         <p style="margin:0 0 8px;"><strong>Yer:</strong> Rüzgar Ajans, Beşiktaş, İstanbul</p>
-        <p style="margin:0;"><strong>Süre:</strong> 30 dakika</p>
+        <p style="margin:0 0 8px;"><strong>Süre:</strong> 30 dakika</p>
+        <p style="margin:0;"><strong>Yanınızda getirmenizi rica ederiz:</strong> Kimlik veya pasaport</p>
       </div>
-      <p style="margin:20px 0 0;color:#3f3a46;line-height:1.5;">Hesabın çekimden sonra ekibimiz tarafından açılır. Bu saatte ofiste olman yeterli.</p>
+      <p style="margin:20px 0 0;color:#3f3a46;line-height:1.5;">Lütfen kimlik veya pasaportunuzu yanınızda getirin. Hesabın çekimden sonra ekibimiz tarafından açılır.</p>
     </div>
   </body>
 </html>`;

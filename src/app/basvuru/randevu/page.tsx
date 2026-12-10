@@ -47,7 +47,7 @@ export default async function BookingPage({
           <div className="card mx-auto max-w-lg text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight">Randevun hazır</h1>
             <div className="mt-6">
-              <FormMessage state={{ message: `Randevun alındı: ${bookedAt}. Beşiktaş ofisinde görüşürüz. Hesabın çekimden sonra ekibimiz tarafından açılacak.${mailed ? " Aynı bilgiler e-posta adresine de gönderildi." : ""}` }} />
+              <FormMessage state={{ message: `Randevun alındı: ${bookedAt}. Beşiktaş ofisinde görüşürüz. Lütfen kimlik veya pasaportunuzu yanınızda getirin. Hesabın çekimden sonra ekibimiz tarafından açılacak.${mailed ? " Aynı bilgiler e-posta adresine de gönderildi." : ""}` }} />
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link href="/basvuru/randevu" className="btn-neon">Başka randevu al</Link>
