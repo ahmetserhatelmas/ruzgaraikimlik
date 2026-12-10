@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createTalentDirect } from "@/app/admin/actions";
+import { StatusSelect } from "@/app/admin/status-select";
 import { DirectAccountForm } from "@/app/admin/randevular/forms";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { requireRole } from "@/lib/auth";
@@ -14,13 +15,6 @@ const TABS = [
   { id: "active", label: "Aktif" },
   { id: "passive", label: "Pasif" },
 ] as const;
-
-const BADGE: Record<string, string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-  active: "border-green-200 bg-green-50 text-green-700",
-  passive: "text-black/50",
-};
-const LABEL: Record<string, string> = { pending: "Bekliyor", active: "Aktif", passive: "Pasif" };
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
@@ -86,7 +80,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                 <td className="p-4">{t.profiles?.email}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
                 <td className="p-4">{formatDate(t.created_at)}</td>
                 <td className="p-4">{t.talent_photos?.[0]?.count ?? 0}</td>
-                <td className="p-4"><span className={`chip ${BADGE[t.status]}`}>{LABEL[t.status]}</span></td>
+                <td className="p-4"><StatusSelect id={t.id} status={t.status} /></td>
                 <td className="p-4 text-right">
                   <Link href={`/admin/oyuncu/${t.id}`} className="btn-ghost px-4 py-1.5 text-xs">Yönet</Link>
                 </td>

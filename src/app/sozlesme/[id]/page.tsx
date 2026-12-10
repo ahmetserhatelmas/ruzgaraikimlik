@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { getSession, HOME_BY_ROLE, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatDateTime, formatTL } from "@/lib/format";
 import { LicenseDownloads } from "@/components/license-downloads";
+import { licensePhotoPaths } from "@/lib/license-photos";
 import { isMediaLicense, usageLabel } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { Purchase } from "@/lib/types";
@@ -20,7 +21,15 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
   const { data: p } = await supabase.from("purchases").select("*").eq("id", id).maybeSingle<Purchase>();
   if (!p) notFound();
 
-  const urls = await signedPhotoUrls([p.photo_path]);
+  const { data: photoRows } = p.talent_id
+    ? await supabase
+        .from("talent_photos")
+        .select("storage_path, sort_order, created_at")
+        .eq("talent_id", p.talent_id)
+        .eq("is_active", true)
+    : { data: [] };
+  const photoPaths = licensePhotoPaths(photoRows ?? [], p.photo_path);
+  const urls = await signedPhotoUrls(photoPaths);
   const media = isMediaLicense(p);
   const usageName = usageLabel(p.usage_type, p);
   const active = new Date(p.ends_at) > new Date();
@@ -68,10 +77,21 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
               <Party title="Aracı / ajans" lines={["Rüzgar Ajans", "Beşiktaş, İstanbul"]} />
               <Party title="Düzenlenme" lines={[formatDateTime(p.created_at)]} />
             </div>
-            {urls[p.photo_path] && (
-              <figure>
-                <img src={urls[p.photo_path]} alt="Lisanslanan görüntü" className="aspect-[3/4] w-full rounded-2xl object-cover" />
-                <figcaption className="mt-2 text-center text-xs text-black/40">Lisans konusu görüntü</figcaption>
+            {photoPaths.some((path) => urls[path]) && (
+              <figure className="space-y-3">
+                {photoPaths.map((path) =>
+                  urls[path] ? (
+                    <img
+                      key={path}
+                      src={urls[path]}
+                      alt="Lisanslanan görüntü"
+                      className="aspect-[3/4] w-full rounded-2xl bg-neon-soft object-contain"
+                    />
+                  ) : null,
+                )}
+                <figcaption className="text-center text-xs text-black/40">
+                  {photoPaths.length > 1 ? "Lisans konusu görüntüler" : "Lisans konusu görüntü"}
+                </figcaption>
               </figure>
             )}
           </section>
@@ -90,9 +110,9 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
           {profile.role === "company" && media && active && (
             <section className="mt-6 print:hidden">
               <h2 className="font-display text-lg font-bold">Dosyalarınız</h2>
-              <p className="mt-1 text-sm text-black/50">Bu lisans size özel. Fotoğrafı, videoyu ve ses dosyasını süre bitene kadar indirebilirsiniz.</p>
+              <p className="mt-1 text-sm text-black/50">Bu lisans size özel. Fotoğrafları, videoyu ve ses dosyasını süre bitene kadar indirebilirsiniz.</p>
               <div className="mt-3">
-                <LicenseDownloads purchaseId={p.id} />
+                <LicenseDownloads purchaseId={p.id} photoCount={photoPaths.length} />
               </div>
             </section>
           )}

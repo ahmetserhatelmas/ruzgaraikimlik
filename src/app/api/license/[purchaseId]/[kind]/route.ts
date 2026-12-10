@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { ensureStreamDownload } from "@/lib/cloudflare";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { licensePhotoPaths } from "@/lib/license-photos";
 import { isMediaLicense } from "@/lib/pricing";
+import { audioOnlyM4a } from "@/lib/audio-file";
 import { streamAudioUrl } from "@/lib/stream";
 import type { Purchase } from "@/lib/types";
 
@@ -38,7 +40,7 @@ async function ownedLicense(purchaseId: string) {
   return data;
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ purchaseId: string; kind: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ purchaseId: string; kind: string }> }) {
   const { purchaseId, kind } = await context.params;
   if (!KINDS.has(kind)) return new NextResponse("Dosya türü geçersiz.", { status: 404 });
 
@@ -46,12 +48,22 @@ export async function GET(_request: Request, context: { params: Promise<{ purcha
   if (!purchase) return new NextResponse("Bu dosyayı indirme hakkınız yok.", { status: 403 });
 
   const base = slug(purchase.talent_name);
-  if (kind === "photo") return sendPhoto(purchase, base);
+  if (kind === "photo") {
+    const asked = Number(new URL(request.url).searchParams.get("n") || "1");
+    return sendPhoto(purchase, base, Number.isInteger(asked) && asked > 0 ? asked : 1);
+  }
   return sendStream(purchase.talent_id!, kind === "voice" ? "voice" : "video", base);
 }
 
-async function sendPhoto(purchase: Purchase, base: string) {
-  let url = purchase.photo_path;
+async function sendPhoto(purchase: Purchase, base: string, index: number) {
+  const { data: photos } = await createAdminClient()
+    .from("talent_photos")
+    .select("storage_path, sort_order, created_at")
+    .eq("talent_id", purchase.talent_id!)
+    .eq("is_active", true);
+  const paths = licensePhotoPaths(photos ?? [], purchase.photo_path);
+  let url = paths[index - 1];
+  if (!url) return new NextResponse("Fotoğraf bulunamadı.", { status: 404 });
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
     const { data } = await createAdminClient().storage.from("talent-photos").createSignedUrl(url, 60);
     if (!data?.signedUrl) return new NextResponse("Fotoğraf bulunamadı.", { status: 404 });
@@ -61,10 +73,11 @@ async function sendPhoto(purchase: Purchase, base: string) {
   if (!file.ok || !file.body) return new NextResponse("Fotoğraf indirilemedi.", { status: 404 });
   const type = file.headers.get("content-type") || "image/jpeg";
   const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
+  const suffix = paths.length > 1 ? `-${index}` : "";
   return new NextResponse(file.body, {
     headers: {
       "content-type": type,
-      "content-disposition": attachment(`${base}-fotograf.${ext}`),
+      "content-disposition": attachment(`${base}-fotograf${suffix}.${ext}`),
       "cache-control": "private, no-store",
     },
   });
@@ -84,12 +97,26 @@ async function sendStream(talentId: string, kind: "video" | "voice", base: strin
   if (!file.ok || !file.body) {
     return new NextResponse("Dosya hazırlanıyor. Bir dakika sonra tekrar deneyin.", { status: 404 });
   }
-  const label = kind === "voice" ? "ses" : "video";
-  return new NextResponse(file.body, {
-    headers: {
-      "content-type": "video/mp4",
-      "content-disposition": attachment(`${base}-${label}.mp4`),
-      "cache-control": "private, no-store",
-    },
-  });
+  if (kind === "video") {
+    return new NextResponse(file.body, {
+      headers: {
+        "content-type": "video/mp4",
+        "content-disposition": attachment(`${base}-video.mp4`),
+        "cache-control": "private, no-store",
+      },
+    });
+  }
+
+  try {
+    const audio = await audioOnlyM4a(new Uint8Array(await file.arrayBuffer()));
+    return new NextResponse(audio, {
+      headers: {
+        "content-type": "audio/mp4",
+        "content-disposition": attachment(`${base}-ses.m4a`),
+        "cache-control": "private, no-store",
+      },
+    });
+  } catch {
+    return new NextResponse("Ses dosyası ayrılamadı.", { status: 500 });
+  }
 }

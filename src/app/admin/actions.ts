@@ -21,9 +21,6 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   if (!["pending", "active", "passive"].includes(status)) return { error: "Geçersiz durum." };
 
   const signedAt = str(form, "contract_signed_at");
-  if (status === "active" && !signedAt) {
-    return { error: "Aktifleştirmek için ıslak imza tarihini girin." };
-  }
 
   const { error } = await supabase
     .from("talents")
@@ -196,6 +193,19 @@ export async function createTalentAccount(_: FormState, form: FormData): Promise
   revalidatePath("/admin/randevular");
   revalidatePath("/admin");
   return { message: `Hesap açıldı. Oyuncu girişi: ${email}` };
+}
+
+export async function setTalentStatus(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(form, "talent_id");
+  const status = str(form, "status");
+  if (!["pending", "active", "passive"].includes(status)) throw new Error("Geçersiz durum.");
+  const { error } = await supabase.from("talents").update({ status }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin");
+  revalidatePath(`/admin/oyuncu/${id}`);
+  revalidatePath("/firma");
+  revalidatePath(`/firma/oyuncu/${id}`);
 }
 
 export async function setCompanyApproval(form: FormData) {

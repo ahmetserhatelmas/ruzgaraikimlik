@@ -46,6 +46,8 @@ export function OpenSlots({ slots }: { slots: Slot[] }) {
       {groups.map((day) => {
         const open = openDay === day.key;
         const byTime = new Map(day.slots.map((slot) => [istanbulTime(slot.starts_at), slot]));
+        const fixed = HOURS.map(({ hour, minute }) => `${pad(hour)}:${pad(minute)}`);
+        const labels = [...new Set([...fixed, ...byTime.keys()])].sort();
         return (
           <section key={day.key} className="overflow-hidden rounded-2xl border border-black/5 bg-white">
             <button
@@ -59,8 +61,7 @@ export function OpenSlots({ slots }: { slots: Slot[] }) {
             </button>
             {open && (
               <div className="grid gap-2 border-t border-black/5 p-3 sm:grid-cols-3 lg:grid-cols-4">
-                {HOURS.map(({ hour, minute }) => {
-                  const label = `${pad(hour)}:${pad(minute)}`;
+                {labels.map((label) => {
                   const existing = byTime.get(label);
                   const starts = new Date(`${day.key}T${label}:00+03:00`);
                   if (!existing && starts.getTime() <= Date.now()) return null;

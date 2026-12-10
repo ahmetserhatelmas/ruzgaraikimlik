@@ -80,9 +80,9 @@ export function ContractForm({ talent }: { talent: Talent }) {
       <div>
         <label className="label">Durum</label>
         <select name="status" defaultValue={talent.status} className="input">
-          <option value="pending">Bekliyor (çekim / imza)</option>
-          <option value="active">Aktif — katalogda göster</option>
-          <option value="passive">Pasif — gizle</option>
+          <option value="pending">Bekliyor</option>
+          <option value="active">Aktif</option>
+          <option value="passive">Pasif</option>
         </select>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

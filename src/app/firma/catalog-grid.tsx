@@ -79,7 +79,16 @@ function CardBody({ card, index, locked }: { card: CatalogCard; index: number; l
   return (
     <>
       <div className="relative">
-        <img src={card.photoUrl} alt={card.firstName} className="aspect-[3/4] w-full bg-neon-soft object-cover transition duration-500 group-hover:scale-[1.03]" />
+        <img
+          src={card.photoUrl}
+          alt={card.firstName}
+          width={480}
+          height={640}
+          loading={index < 4 ? "eager" : "lazy"}
+          fetchPriority={index < 4 ? "high" : "auto"}
+          decoding="async"
+          className="aspect-[3/4] w-full bg-neon-soft object-cover transition duration-500 group-hover:scale-[1.03]"
+        />
         <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold backdrop-blur">
           #{String(index + 1).padStart(2, "0")}
         </span>

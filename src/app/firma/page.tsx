@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/components/dashboard-shell";
-import { companyIsApproved, requireRole, signedPhotoUrls } from "@/lib/auth";
+import { companyIsApproved, requireRole } from "@/lib/auth";
+import { catalogThumb } from "@/lib/thumb";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { Talent, TalentPhoto } from "@/lib/types";
 import { CatalogGrid } from "./catalog-grid";
+import { PermissionFilter } from "./permission-filter";
 
 export const instant = false;
 
@@ -21,6 +23,13 @@ const SORTS = {
 export default async function CatalogPage({ searchParams }: PageProps<"/firma">) {
   const sp = await searchParams;
   const get = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
+  const many = (k: string) => {
+    const value = sp[k];
+    const list = Array.isArray(value) ? value : value ? [value] : [];
+    return list.filter((item): item is string => typeof item === "string");
+  };
+  const allowed = new Set<string>(RESTRICTIONS.map((item) => item.code));
+  const serbest = [...new Set(many("serbest").filter((code) => allowed.has(code)))];
   const sort = (get("sirala") in SORTS ? get("sirala") : "yeni") as keyof typeof SORTS;
 
   const { supabase, user, profile } = await requireRole("company");
@@ -34,7 +43,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
   if (get("q") && approved) query = query.ilike("display_name", `%${get("q")}%`);
   if (get("cinsiyet")) query = query.eq("gender", get("cinsiyet"));
   if (approved && get("sehir")) query = query.ilike("city", `%${get("sehir")}%`);
-  if (approved && get("serbest")) query = query.not("restrictions", "cs", `{${get("serbest")}}`);
+  if (approved && serbest.length) query = query.not("restrictions", "ov", `{${serbest.join(",")}}`);
 
   const [{ data }, { data: sales }, { data: mine }] = await Promise.all([
     query.returns<Row[]>(),
@@ -75,8 +84,6 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
   if (sort === "fiyat_artan") rows.sort((a, b) => a.minPrice - b.minPrice);
   if (sort === "fiyat_azalan") rows.sort((a, b) => b.minPrice - a.minPrice);
 
-  const urls = await signedPhotoUrls(rows.map((r) => r.photos[0].storage_path));
-
   return (
     <>
       <PageHeader
@@ -109,12 +116,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
             <input name="sehir" defaultValue={get("sehir")} placeholder="Şehir" className="input" />
             <input name="yas_min" type="number" defaultValue={get("yas_min")} placeholder="Yaş min" className="input" />
             <input name="yas_max" type="number" defaultValue={get("yas_max")} placeholder="Yaş max" className="input" />
-            <select name="serbest" defaultValue={get("serbest")} className="input" title="Bu kullanıma izin verenler">
-              <option value="">Kullanım izni: hepsi</option>
-              {RESTRICTIONS.map((r) => (
-                <option key={r.code} value={r.code}>İzinli: {r.label}</option>
-              ))}
-            </select>
+            <PermissionFilter options={[...RESTRICTIONS]} selected={serbest} />
           </>
         )}
         <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
@@ -140,7 +142,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
               ? [t.age && `${t.age} yaş`, t.gender && GENDER_LABEL[t.gender], t.city, t.height_cm && `${t.height_cm} cm`].filter(Boolean).join(" · ")
               : null,
             restrictions: approved ? t.restrictions : null,
-            photoUrl: urls[t.photos[0].storage_path],
+            photoUrl: catalogThumb(t.photos[0].storage_path),
             photoCount: t.photos.length,
             sales: t.sales,
             owned: owned.has(t.id),

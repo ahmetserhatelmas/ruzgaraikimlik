@@ -66,31 +66,35 @@ export function PurchasePanel({
         <div>
           <div className="label">Kullanım türü</div>
           <div className="grid gap-2 sm:grid-cols-3">
-            {USAGE_TYPES.map((u) => (
-              <button
-                key={u.value}
-                type="button"
-                onClick={() => {
-                  setUsage(u.value);
-                  if (u.value === "figuran") setMonths(FIGURAN_MONTHS);
-                }}
-                className={`rounded-2xl border p-3 text-left transition ${usage === u.value ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
-              >
-                <div className="text-sm font-bold">{u.label}</div>
-                <div className="mt-0.5 text-[11px] leading-tight text-black/50">{u.hint}</div>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setUsage("medya");
-                setMonths(MEDIA_MONTHS);
-              }}
-              className={`rounded-2xl border p-3 text-left transition ${usage === "medya" ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
-            >
-              <div className="text-sm font-bold">Video ve ses</div>
-              <div className="mt-0.5 text-[11px] leading-tight text-black/50">Fotoğraf, video ve ses. Sabit 5.000 TL, 1 yıl</div>
-            </button>
+            {[USAGE_TYPES.find((u) => u.value === "figuran")!, "medya" as const, USAGE_TYPES.find((u) => u.value === "oyuncu")!].map((item) =>
+              item === "medya" ? (
+                <button
+                  key="medya"
+                  type="button"
+                  onClick={() => {
+                    setUsage("medya");
+                    setMonths(MEDIA_MONTHS);
+                  }}
+                  className={`rounded-2xl border p-3 text-left transition ${usage === "medya" ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
+                >
+                  <div className="text-sm font-bold">Video ve ses</div>
+                  <div className="mt-0.5 text-[11px] leading-tight text-black/50">Fotoğraf, video ve ses. Sabit 5.000 TL, 1 yıl</div>
+                </button>
+              ) : (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => {
+                    setUsage(item.value);
+                    if (item.value === "figuran") setMonths(FIGURAN_MONTHS);
+                  }}
+                  className={`rounded-2xl border p-3 text-left transition ${usage === item.value ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
+                >
+                  <div className="text-sm font-bold">{item.label}</div>
+                  <div className="mt-0.5 text-[11px] leading-tight text-black/50">{item.hint}</div>
+                </button>
+              ),
+            )}
           </div>
           {usage === "medya" && !hasMedia && (
             <p className="mt-2 text-xs font-medium text-red-600">Bu oyuncunun videosu ve ses dosyası henüz yok.</p>
