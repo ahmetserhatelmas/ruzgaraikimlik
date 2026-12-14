@@ -56,7 +56,8 @@ export function DirectAccountForm({ action }: { action: (state: FormState, form:
         </div>
         <div>
           <label className="label" htmlFor="direct_password">Şifre</label>
-          <input id="direct_password" name="password" type="text" required minLength={8} className="input" placeholder="En az 8 karakter" />
+          <input id="direct_password" name="password" type="text" className="input" placeholder="Boş bırakılırsa otomatik" />
+          <p className="mt-1 text-xs leading-relaxed text-black/45">Boş bırakırsan şifre, ismin ilk harfi, soyadı (İngilizce karakter) ve telefonun son 2 hanesi olur. Örnek: Ahmet Elmas, 34 → AElmas34.</p>
         </div>
       </div>
       <FormMessage state={state} />
@@ -80,7 +81,7 @@ export function AccountForm({
       <input type="hidden" name="application_id" value={applicationId} />
       <input name="email" type="email" required defaultValue={email} aria-label="Giriş e-postası" className="input w-full py-1.5 text-xs" />
       <div className="flex items-center gap-2">
-        <input name="password" type="text" required minLength={8} placeholder="Şifre" className="input w-36 py-1.5" />
+        <input name="password" type="text" placeholder="Boşsa otomatik" title="Boş bırakırsan şifre, ismin ilk harfi, soyadı ve telefonun son 2 hanesi olur." className="input w-36 py-1.5" />
         <button disabled={pending} className="btn-neon px-3 py-1.5 text-xs">{pending ? "…" : "Hesabı aç"}</button>
       </div>
       {state?.error && <span className="text-xs text-red-600">{state.error}</span>}

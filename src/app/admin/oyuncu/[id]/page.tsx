@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Trash2 } from "lucide-react";
 import { deletePhoto, updatePhoto } from "@/app/admin/actions";
 import { ConfirmForm } from "@/components/confirm-form";
+import { LoginSecret } from "@/components/login-secret";
 import { PageHeader } from "@/components/dashboard-shell";
 import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { PurchaseTable } from "@/components/purchase-table";
@@ -18,12 +19,13 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
   const { id } = await params;
   const { supabase } = await requireRole("admin");
 
-  const [{ data: talent }, { data: profile }, { data: photos }, { data: purchases }, { data: videos, error: videoError }] = await Promise.all([
+  const [{ data: talent }, { data: profile }, { data: photos }, { data: purchases }, { data: videos, error: videoError }, { data: secret }] = await Promise.all([
     supabase.from("talents").select("*").eq("id", id).maybeSingle<Talent>(),
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
     supabase.from("talent_photos").select("*").eq("talent_id", id).order("sort_order").returns<TalentPhoto[]>(),
     supabase.from("purchases").select("*").eq("talent_id", id).order("created_at", { ascending: false }).returns<Purchase[]>(),
     supabase.from("talent_videos").select("*").eq("talent_id", id).order("created_at").returns<TalentVideo[]>(),
+    supabase.from("talent_passwords").select("initial_password, password_changed_at").eq("talent_id", id).maybeSingle<{ initial_password: string | null; password_changed_at: string | null }>(),
   ]);
   if (!talent || !profile) notFound();
 
@@ -39,6 +41,9 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
         title={talent.display_name || "İsimsiz oyuncu"}
         desc={[profile.email, profile.phone, age && `${age} yaş`, talent.gender && GENDER_LABEL[talent.gender], talent.city].filter(Boolean).join(" · ")}
       />
+      <p className="-mt-6 mb-8 text-sm text-black/60">
+        Şifre: <LoginSecret initialPassword={secret?.initial_password ?? null} changedAt={secret?.password_changed_at ?? null} />
+      </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ContractForm talent={talent} />

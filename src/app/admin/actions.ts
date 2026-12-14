@@ -6,6 +6,8 @@ import { deleteImage, deleteStreamVideo, ensureStreamDownload, imageDeliveryUrl,
 import { rebuildTalentCollage } from "@/lib/talent-collage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nationalityOf } from "@/lib/nationalities";
+import { openingPassword } from "@/lib/opening-password";
+import { RESTRICTIONS } from "@/lib/restrictions";
 import type { FormState } from "@/app/(auth)/actions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -23,6 +25,8 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   if (!["pending", "active", "passive"].includes(status)) return { error: "Geçersiz durum." };
 
   const signedAt = str(form, "contract_signed_at");
+  const allowed = new Set<string>(RESTRICTIONS.map((item) => item.code));
+  const restrictions = form.getAll("restrictions").map(String).filter((code) => allowed.has(code));
 
   const { error } = await supabase
     .from("talents")
@@ -32,6 +36,8 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
       contract_ref: str(form, "contract_ref") || null,
       appearance_tags: str(form, "appearance_tags").split(",").map((t) => t.trim()).filter(Boolean),
       nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
+      restrictions,
+      restrictions_note: str(form, "restrictions_note") || null,
     })
     .eq("id", id);
   if (error) return { error: error.message };
@@ -40,6 +46,7 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   revalidatePath("/admin");
   revalidatePath("/firma");
   revalidatePath(`/firma/oyuncu/${id}`);
+  revalidatePath("/oyuncu");
   return { message: "Kaydedildi." };
 }
 
@@ -140,7 +147,27 @@ async function openTalentLogin(input: { email: string; password: string; fullNam
   if (error || !data.user) {
     return { error: error?.message.includes("registered") ? "Bu e-posta ile zaten bir hesap var." : error?.message ?? "Hesap açılamadı." };
   }
-  return { userId: data.user.id };
+  const { error: noteError } = await admin.from("talent_passwords").insert({
+    talent_id: data.user.id,
+    initial_password: input.password,
+  });
+  if (noteError) return { error: "Hesap açıldı ama şifre notu kaydedilemedi." };
+
+  const { data: fileNo, error: fileError } = await admin.rpc("next_file_number");
+  if (fileError || !fileNo) return { error: "Hesap açıldı ama dosya numarası verilemedi." };
+  const { error: refError } = await admin.from("talents").update({ contract_ref: fileNo }).eq("id", data.user.id);
+  if (refError) return { error: "Hesap açıldı ama dosya numarası yazılamadı." };
+  return { userId: data.user.id, fileNo: String(fileNo) };
+}
+
+function chosenPassword(fullName: string, phone: string, typed: string) {
+  if (typed) {
+    if (typed.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
+    return { password: typed };
+  }
+  const password = openingPassword(fullName, phone);
+  if (!password) return { error: "Otomatik şifre için ad, soyad ve telefonun son 2 hanesi lazım." };
+  return { password };
 }
 
 export async function createTalentDirect(_: FormState, form: FormData): Promise<FormState> {
@@ -148,25 +175,23 @@ export async function createTalentDirect(_: FormState, form: FormData): Promise<
   const fullName = str(form, "full_name");
   const phone = str(form, "phone");
   const email = str(form, "email").toLowerCase();
-  const password = str(form, "password");
   if (fullName.length < 3) return { error: "Ad soyad girin." };
-  if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
+  const picked = chosenPassword(fullName, phone, str(form, "password"));
+  if ("error" in picked) return picked;
 
-  const created = await openTalentLogin({ email, password, fullName, phone });
+  const created = await openTalentLogin({ email, password: picked.password, fullName, phone });
   if ("error" in created) return created;
 
   revalidatePath("/admin");
   revalidatePath("/admin/randevular");
-  return { message: `Hesap açıldı. Oyuncu girişi: ${email}` };
+  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email} · Şifre: ${picked.password}` };
 }
 
 export async function createTalentAccount(_: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const applicationId = str(form, "application_id");
-  const password = str(form, "password");
   const email = str(form, "email").toLowerCase();
-  if (password.length < 8) return { error: "Şifre en az 8 karakter olmalı." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
 
   const { data: application } = await supabase
@@ -185,9 +210,12 @@ export async function createTalentAccount(_: FormState, form: FormData): Promise
     }
   }
 
+  const picked = chosenPassword(application.full_name, application.phone, str(form, "password"));
+  if ("error" in picked) return picked;
+
   const created = await openTalentLogin({
     email,
-    password,
+    password: picked.password,
     fullName: application.full_name,
     phone: application.phone,
   });
@@ -201,7 +229,7 @@ export async function createTalentAccount(_: FormState, form: FormData): Promise
 
   revalidatePath("/admin/randevular");
   revalidatePath("/admin");
-  return { message: `Hesap açıldı. Oyuncu girişi: ${email}` };
+  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email} · Şifre: ${picked.password}` };
 }
 
 export async function setTalentStatus(form: FormData) {

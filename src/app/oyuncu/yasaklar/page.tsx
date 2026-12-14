@@ -11,7 +11,7 @@ export default async function RestrictionsPage() {
 
   return (
     <>
-      <PageHeader title="Haklar & yasaklar" desc="Yüzünün hangi içeriklerde kullanılamayacağını sen belirle." />
+      <PageHeader title="Haklar & yasaklar" desc="Ajansın ilk listeyi belirler. İstersen yeni satışlar için buradan değiştirebilirsin." />
       <div className="mb-6 rounded-2xl border border-neon/20 bg-neon-soft/60 p-5 text-sm text-neon-deep">
         Değişiklikler <b>yeni satışlar</b> için geçerlidir. Daha önce satılmış lisanslarda, satın alma anındaki yasak listesi
         sözleşmeye işlenmiştir ve süre boyunca geçerliliğini korur.

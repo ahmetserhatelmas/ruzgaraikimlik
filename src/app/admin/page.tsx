@@ -3,6 +3,7 @@ import { createTalentDirect } from "@/app/admin/actions";
 import { StatusSelect } from "@/app/admin/status-select";
 import { DirectAccountForm } from "@/app/admin/randevular/forms";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
+import { LoginSecret } from "@/components/login-secret";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
 import type { Talent } from "@/lib/types";
@@ -35,6 +36,11 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
 
   const revenue = (sums ?? []).reduce((s, p) => s + Number(p.total_price), 0);
   const agency = (sums ?? []).reduce((s, p) => s + Number(p.agency_share), 0);
+  const ids = (talents ?? []).map((talent) => talent.id);
+  const { data: secrets } = ids.length
+    ? await supabase.from("talent_passwords").select("talent_id, initial_password, password_changed_at").in("talent_id", ids)
+    : { data: [] };
+  const secretById = new Map((secrets ?? []).map((row) => [row.talent_id, row]));
 
   return (
     <>
@@ -66,9 +72,11 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <thead className="border-b border-black/5 text-left text-xs tracking-wide text-black/40 uppercase">
             <tr>
               <th className="p-4">Oyuncu</th>
+              <th className="p-4">Dosya no</th>
               <th className="p-4">İletişim</th>
               <th className="p-4">Başvuru</th>
               <th className="p-4">Fotoğraf</th>
+              <th className="p-4">Şifre</th>
               <th className="p-4">Durum</th>
               <th className="p-4" />
             </tr>
@@ -77,9 +85,16 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             {(talents ?? []).map((t) => (
               <tr key={t.id} className="hover:bg-neon-soft/30">
                 <td className="p-4 font-semibold">{t.display_name || "—"}<div className="text-xs font-normal text-black/40">{t.city}</div></td>
+                <td className="p-4 font-mono text-xs">{t.contract_ref ?? "—"}</td>
                 <td className="p-4">{t.profiles?.email}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
                 <td className="p-4">{formatDate(t.created_at)}</td>
                 <td className="p-4">{t.talent_photos?.[0]?.count ?? 0}</td>
+                <td className="p-4">
+                  <LoginSecret
+                    initialPassword={secretById.get(t.id)?.initial_password ?? null}
+                    changedAt={secretById.get(t.id)?.password_changed_at ?? null}
+                  />
+                </td>
                 <td className="p-4"><StatusSelect id={t.id} status={t.status} /></td>
                 <td className="p-4 text-right">
                   <Link href={`/admin/oyuncu/${t.id}`} className="btn-ghost px-4 py-1.5 text-xs">Yönet</Link>
@@ -87,7 +102,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               </tr>
             ))}
             {!talents?.length && (
-              <tr><td colSpan={6} className="p-8 text-center text-black/50">Kayıt yok.</td></tr>
+              <tr><td colSpan={8} className="p-8 text-center text-black/50">Kayıt yok.</td></tr>
             )}
           </tbody>
         </table>

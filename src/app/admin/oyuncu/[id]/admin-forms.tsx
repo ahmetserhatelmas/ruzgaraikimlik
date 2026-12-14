@@ -10,6 +10,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { VoiceMeter } from "@/components/voice-meter";
 import { streamEmbedUrl } from "@/lib/stream";
 import { NATIONALITIES } from "@/lib/nationalities";
+import { RESTRICTIONS } from "@/lib/restrictions";
 import type { Talent, TalentVideo } from "@/lib/types";
 
 function postFile(url: string, file: File, onProgress: (ratio: number) => void) {
@@ -94,7 +95,7 @@ export function ContractForm({ talent }: { talent: Talent }) {
         </div>
         <div>
           <label className="label">Arşiv / dosya no</label>
-          <input name="contract_ref" defaultValue={talent.contract_ref ?? ""} className="input" placeholder="BJK-2026-0142" />
+          <input name="contract_ref" defaultValue={talent.contract_ref ?? ""} className="input" placeholder="A-1000" />
         </div>
       </div>
       <div>
@@ -108,6 +109,22 @@ export function ContractForm({ talent }: { talent: Talent }) {
       <div>
         <label className="label">Görünüm etiketleri (virgülle)</label>
         <input name="appearance_tags" defaultValue={talent.appearance_tags.join(", ")} className="input" placeholder="Kumral, Sakallı, Atletik" />
+      </div>
+      <div>
+        <label className="label">Kullanım yasakları</label>
+        <p className="mb-2 text-xs leading-relaxed text-black/45">İlk listeyi sen belirlersin. Oyuncu isterse kendi panelinden sonra değiştirebilir.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {RESTRICTIONS.map((item) => (
+            <label key={item.code} className="flex items-center gap-2 rounded-xl border border-black/10 px-3 py-2 text-sm">
+              <input type="checkbox" name="restrictions" value={item.code} defaultChecked={talent.restrictions.includes(item.code)} className="accent-red-600" />
+              {item.label}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div>
+        <label className="label">Yasak notu</label>
+        <textarea name="restrictions_note" defaultValue={talent.restrictions_note ?? ""} rows={2} className="input" placeholder="Örn. Rakip ajansların kampanyalarında kullanılamaz." />
       </div>
       <FormMessage state={state} />
       <button disabled={pending} className="btn-neon">{pending ? "Kaydediliyor…" : "Kaydet"}</button>
