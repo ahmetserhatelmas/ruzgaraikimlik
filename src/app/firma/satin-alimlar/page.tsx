@@ -35,6 +35,17 @@ export default async function CompanyPurchasesPage() {
   const photoCounts = Object.fromEntries(
     list.map((p) => [p.id, licensePhotoPaths(photosByTalent.get(p.talent_id ?? "") ?? [], p.photo_path).length]),
   );
+  const { data: mediaRows } = talentIds.length
+    ? await supabase.from("talent_videos").select("talent_id, kind").in("talent_id", talentIds)
+    : { data: [] as { talent_id: string; kind: string }[] };
+  const videosByTalent = new Map<string, number>();
+  const voicesByTalent = new Map<string, number>();
+  for (const row of mediaRows ?? []) {
+    const bucket = row.kind === "voice" ? voicesByTalent : videosByTalent;
+    bucket.set(row.talent_id, (bucket.get(row.talent_id) ?? 0) + 1);
+  }
+  const videoCounts = Object.fromEntries(list.map((p) => [p.id, videosByTalent.get(p.talent_id ?? "") ?? 0]));
+  const voiceCounts = Object.fromEntries(list.map((p) => [p.id, voicesByTalent.get(p.talent_id ?? "") ?? 0]));
   const now = new Date();
   const batches: { id: string; rows: Purchase[] }[] = [];
   const seen = new Map<string, Purchase[]>();
@@ -79,7 +90,7 @@ export default async function CompanyPurchasesPage() {
         <h2 className="font-display text-xl font-bold">Sözleşmeler</h2>
         <span className="text-sm font-semibold text-black/45">Toplam {list.length} sözleşme</span>
       </div>
-      <PurchaseTable purchases={list} perspective="company" thumbs={thumbs} photoCounts={photoCounts} />
+      <PurchaseTable purchases={list} perspective="company" thumbs={thumbs} photoCounts={photoCounts} videoCounts={videoCounts} voiceCounts={voiceCounts} />
     </>
   );
 }

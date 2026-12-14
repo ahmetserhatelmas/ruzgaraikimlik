@@ -37,14 +37,14 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
       .eq("company_id", user.id)
       .eq("talent_id", id)
       .order("created_at", { ascending: false }),
-    createAdminClient().from("talent_videos").select("*").eq("talent_id", id).returns<TalentVideo[]>(),
+    createAdminClient().from("talent_videos").select("*").eq("talent_id", id).order("created_at").returns<TalentVideo[]>(),
   ]);
   if (!talent) notFound();
   const bought = previous ?? [];
 
   const photos = talent.talent_photos.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
-  const promo = videos?.find((v) => v.kind === "video");
-  const voice = videos?.find((v) => v.kind === "voice");
+  const clips = (videos ?? []).filter((v) => v.kind === "video");
+  const voices = (videos ?? []).filter((v) => v.kind === "voice");
   const urls = await signedPhotoUrls(photos.map((p) => p.storage_path));
   const age = ageFrom(talent.birth_year);
 
@@ -78,10 +78,10 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
           talentName={talent.display_name}
           restrictions={talent.restrictions}
           restrictionsNote={talent.restrictions_note}
-          hasMedia={Boolean(promo && voice)}
-          videoUid={promo?.stream_uid}
-          voiceUid={voice?.stream_uid}
-          photos={photos.map((p) => ({ id: p.id, url: urls[p.storage_path], price: Number(p.price), title: p.title }))}
+          hasMedia={clips.length > 0 && voices.length > 0}
+          videos={clips.map((clip) => clip.stream_uid)}
+          voices={voices.map((clip) => clip.stream_uid)}
+          photos={photos.map((p) => ({ id: p.id, url: urls[p.storage_path], price: Number(p.price), title: p.title, collage: p.is_collage }))}
         />
       ) : (
         <div className="card text-black/50">Bu oyuncunun satışta fotoğrafı yok.</div>

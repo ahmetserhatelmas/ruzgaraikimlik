@@ -18,6 +18,7 @@ type PhotoRow = {
   sort_order: number;
   created_at: string;
   is_active: boolean;
+  is_collage?: boolean;
 };
 
 type TalentRow = {
@@ -53,7 +54,7 @@ function matches(talent: TalentRow, filters: FiguranFilters) {
   if (filters.ageMax != null && (age ?? 999) > filters.ageMax) return null;
   const bans = new Set(talent.restrictions ?? []);
   if (filters.allowed.some((code) => bans.has(code))) return null;
-  const cover = photos[0];
+  const cover = photos.find((photo) => !photo.is_collage) ?? photos[0];
   return {
     talentId: talent.id,
     photoId: cover.id,
@@ -77,7 +78,7 @@ export async function matchFiguran(companyId: string, filters: FiguranFilters) {
   const [{ data }, excluded] = await Promise.all([
     admin
       .from("talents")
-      .select("id, display_name, birth_year, gender, city, nationality, restrictions, restrictions_note, talent_photos(id, storage_path, sort_order, created_at, is_active)")
+      .select("id, display_name, birth_year, gender, city, nationality, restrictions, restrictions_note, talent_photos(id, storage_path, sort_order, created_at, is_active, is_collage)")
       .eq("status", "active")
       .returns<TalentRow[]>(),
     excludedTalentIds(companyId),
@@ -144,7 +145,7 @@ export async function loadCart(companyId: string) {
     ? await Promise.all([
         admin
           .from("talents")
-          .select("id, display_name, birth_year, gender, city, nationality, restrictions, status, talent_photos(id, storage_path, sort_order, created_at, is_active)")
+          .select("id, display_name, birth_year, gender, city, nationality, restrictions, status, talent_photos(id, storage_path, sort_order, created_at, is_active, is_collage)")
           .in("id", talentIds)
           .returns<(TalentRow & { status: string })[]>(),
         admin.from("purchases").select("talent_id").eq("company_id", companyId).in("talent_id", talentIds),

@@ -10,11 +10,15 @@ export function PurchaseTable({
   perspective,
   thumbs,
   photoCounts,
+  videoCounts,
+  voiceCounts,
 }: {
   purchases: Purchase[];
   perspective: "talent" | "company" | "admin";
   thumbs?: Record<string, string>;
   photoCounts?: Record<string, number>;
+  videoCounts?: Record<string, number>;
+  voiceCounts?: Record<string, number>;
 }) {
   if (!purchases.length) {
     return <div className="card text-center text-black/50">Henüz kayıt yok.</div>;
@@ -84,7 +88,12 @@ export function PurchaseTable({
                   <div className="flex flex-col items-end gap-2">
                     <Link href={`/sozlesme/${p.id}`} className="btn-ghost px-4 py-1.5 text-xs">Sözleşme</Link>
                     {perspective === "company" && isMediaLicense(p) && active && (
-                      <LicenseDownloads purchaseId={p.id} photoCount={photoCounts?.[p.id]} />
+                      <LicenseDownloads
+                        purchaseId={p.id}
+                        photoCount={photoCounts?.[p.id]}
+                        videoCount={videoCounts?.[p.id] ?? 1}
+                        voiceCount={voiceCounts?.[p.id] ?? 1}
+                      />
                     )}
                   </div>
                 </td>

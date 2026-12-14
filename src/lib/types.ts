@@ -56,6 +56,7 @@ export type TalentPhoto = {
   title: string | null;
   price: number;
   is_active: boolean;
+  is_collage: boolean;
   sort_order: number;
   created_at: string;
 };

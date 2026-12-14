@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { deleteImage, deleteStreamVideo, ensureStreamDownload, imageDeliveryUrl, imageIdFromUrl } from "@/lib/cloudflare";
+import { rebuildTalentCollage } from "@/lib/talent-collage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nationalityOf } from "@/lib/nationalities";
 import type { FormState } from "@/app/(auth)/actions";
@@ -257,28 +258,31 @@ export async function addPhoto(input: { talentId: string; imageId: string; price
   return {};
 }
 
+export async function syncTalentCollage(talentId: string) {
+  const { supabase } = await requireAdmin();
+  const result = await rebuildTalentCollage(supabase, talentId);
+  revalidatePath(`/admin/oyuncu/${talentId}`);
+  revalidatePath(`/firma/oyuncu/${talentId}`);
+  revalidatePath("/firma");
+  revalidatePath("/oyuncu");
+  return result;
+}
+
 export async function saveTalentVideo(input: { talentId: string; kind: "video" | "voice"; streamUid: string }) {
   const { supabase } = await requireAdmin();
   if (input.kind !== "video" && input.kind !== "voice") return { error: "Geçersiz video türü." };
 
-  const { data: prev } = await supabase
-    .from("talent_videos")
-    .select("stream_uid")
-    .eq("talent_id", input.talentId)
-    .eq("kind", input.kind)
-    .maybeSingle();
+  const { error } = await supabase.from("talent_videos").insert({
+    talent_id: input.talentId,
+    kind: input.kind,
+    stream_uid: input.streamUid,
+  });
+  if (error) return { error: error.message.includes("talent_videos_talent_id_kind_key") ? "Video sınırı duruyor. 0012_many_talent_videos.sql dosyasını çalıştırın." : error.message.includes("talent_videos") ? "Video tablosu yok. Supabase'de 0005_talent_videos.sql dosyasını çalıştırın." : error.message };
 
-  const { error } = await supabase.from("talent_videos").upsert(
-    { talent_id: input.talentId, kind: input.kind, stream_uid: input.streamUid },
-    { onConflict: "talent_id,kind" },
-  );
-  if (error) return { error: error.message.includes("talent_videos") ? "Video tablosu yok. Supabase'de 0005_talent_videos.sql dosyasını çalıştırın." : error.message };
-
-  if (prev?.stream_uid && prev.stream_uid !== input.streamUid) {
-    await deleteStreamVideo(prev.stream_uid).catch(() => undefined);
-  }
   await ensureStreamDownload(input.streamUid);
   revalidatePath(`/admin/oyuncu/${input.talentId}`);
+  revalidatePath(`/firma/oyuncu/${input.talentId}`);
+  revalidatePath("/oyuncu");
   return {};
 }
 
@@ -290,23 +294,30 @@ export async function deleteTalentVideo(form: FormData) {
   await deleteStreamVideo(video.stream_uid).catch(() => undefined);
   await supabase.from("talent_videos").delete().eq("id", id);
   revalidatePath(`/admin/oyuncu/${video.talent_id}`);
+  revalidatePath(`/firma/oyuncu/${video.talent_id}`);
+  revalidatePath("/oyuncu");
 }
 
 export async function updatePhoto(form: FormData) {
   const { supabase } = await requireAdmin();
-  const price = Number(str(form, "price"));
+  const id = str(form, "photo_id");
+  const talentId = str(form, "talent_id");
+  const active = form.get("is_active") === "on";
+  const { data: prev } = await supabase.from("talent_photos").select("is_active, is_collage").eq("id", id).maybeSingle();
   const { error } = await supabase
     .from("talent_photos")
-    .update({ price: price > 0 ? price : undefined, is_active: form.get("is_active") === "on" })
-    .eq("id", str(form, "photo_id"));
+    .update({ price: Number(str(form, "price")) > 0 ? Number(str(form, "price")) : undefined, is_active: active })
+    .eq("id", id);
   if (error) throw new Error(error.message);
-  revalidatePath(`/admin/oyuncu/${str(form, "talent_id")}`);
+  if (prev && !prev.is_collage && prev.is_active !== active) await rebuildTalentCollage(supabase, talentId);
+  revalidatePath(`/admin/oyuncu/${talentId}`);
+  revalidatePath(`/firma/oyuncu/${talentId}`);
 }
 
 export async function deletePhoto(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = str(form, "photo_id");
-  const { data: photo } = await supabase.from("talent_photos").select("storage_path, talent_id").eq("id", id).single();
+  const { data: photo } = await supabase.from("talent_photos").select("storage_path, talent_id, is_collage").eq("id", id).single();
   if (!photo) return;
 
   const { count } = await supabase
@@ -322,5 +333,7 @@ export async function deletePhoto(form: FormData) {
     else await supabase.storage.from("talent-photos").remove([photo.storage_path]);
   }
 
+  if (!photo.is_collage) await rebuildTalentCollage(supabase, photo.talent_id);
   revalidatePath(`/admin/oyuncu/${photo.talent_id}`);
+  revalidatePath(`/firma/oyuncu/${photo.talent_id}`);
 }

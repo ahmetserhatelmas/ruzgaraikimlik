@@ -2,10 +2,10 @@ import type { UsageType } from "./types";
 
 // Veritabanındaki purchase_photo() fonksiyonuyla aynı katsayılar olmalı.
 export const DURATIONS = [
-  { months: 3, label: "3 ay", multiplier: 1 },
-  { months: 6, label: "6 ay", multiplier: 1.7 },
-  { months: 12, label: "12 ay", multiplier: 3 },
-  { months: 24, label: "24 ay", multiplier: 5 },
+  { months: 3, label: "3 ay", multiplier: 1 / 3 },
+  { months: 6, label: "6 ay", multiplier: 1.7 / 3 },
+  { months: 12, label: "12 ay", multiplier: 1 },
+  { months: 24, label: "24 ay", multiplier: 5 / 3 },
 ] as const;
 
 export const FIGURAN_PRICE = 2000;

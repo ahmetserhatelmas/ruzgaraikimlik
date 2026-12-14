@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 export function ConfirmForm({
   action,
@@ -8,19 +8,21 @@ export function ConfirmForm({
   message,
   label,
   buttonClass,
+  ariaLabel,
 }: {
   action: (form: FormData) => void | Promise<void>;
   fields: Record<string, string>;
   message: string;
-  label: string;
+  label: ReactNode;
   buttonClass: string;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <>
-      <button type="button" className={buttonClass} onClick={() => setOpen(true)}>
+      <button type="button" className={buttonClass} aria-label={ariaLabel} onClick={() => setOpen(true)}>
         {label}
       </button>
       <form ref={formRef} action={action} className="hidden">

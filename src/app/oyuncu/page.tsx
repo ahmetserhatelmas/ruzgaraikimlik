@@ -5,6 +5,7 @@ import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
 import { FIGURAN_PRICE } from "@/lib/pricing";
 import { VoiceMeter } from "@/components/voice-meter";
+import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { streamEmbedUrl } from "@/lib/stream";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { Purchase, Talent, TalentPhoto, TalentVideo } from "@/lib/types";
@@ -18,12 +19,12 @@ export default async function TalentHome() {
     supabase.from("talents").select("*").eq("id", user.id).single<Talent>(),
     supabase.from("talent_photos").select("*").eq("talent_id", user.id).order("sort_order").returns<TalentPhoto[]>(),
     supabase.from("purchases").select("*").eq("talent_id", user.id).order("created_at", { ascending: false }).returns<Purchase[]>(),
-    supabase.from("talent_videos").select("*").eq("talent_id", user.id).returns<TalentVideo[]>(),
+    supabase.from("talent_videos").select("*").eq("talent_id", user.id).order("created_at").returns<TalentVideo[]>(),
   ]);
 
   const urls = await signedPhotoUrls((photos ?? []).map((p) => p.storage_path));
-  const promo = videos?.find((v) => v.kind === "video");
-  const voice = videos?.find((v) => v.kind === "voice");
+  const clips = (videos ?? []).filter((v) => v.kind === "video");
+  const voices = (videos ?? []).filter((v) => v.kind === "voice");
   const list = purchases ?? [];
   const earned = list.reduce((s, p) => s + Number(p.talent_share), 0);
   const activeCount = list.filter((p) => new Date(p.ends_at) > new Date()).length;
@@ -55,26 +56,34 @@ export default async function TalentHome() {
         <Stat label="Aktif lisans" value={String(activeCount)} />
       </div>
 
-      {(promo || voice) && (
+      {(clips.length > 0 || voices.length > 0) && (
         <section className="card mt-8">
-          <h2 className="font-display text-xl font-bold">{promo && voice ? "Video ve ses" : voice ? "Sesin" : "Videoların"}</h2>
-          <div className={`mt-5 grid gap-5 ${promo && voice ? "lg:grid-cols-2" : ""}`}>
-            {promo && (
-              <div>
-                <p className="mb-2 text-sm font-semibold">Video</p>
-                <iframe
-                  src={streamEmbedUrl(promo.stream_uid)}
-                  title="Video"
-                  className="aspect-video w-full rounded-2xl border border-black/5"
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                />
+          <h2 className="font-display text-xl font-bold">{clips.length && voices.length ? "Video ve ses" : voices.length ? "Sesin" : "Videoların"}</h2>
+          <div className={`mt-5 grid gap-5 ${clips.length && voices.length ? "lg:grid-cols-2" : ""}`}>
+            {clips.length > 0 && (
+              <div className="space-y-4">
+                {clips.map((clip, index) => (
+                  <div key={clip.id}>
+                    <p className="mb-2 text-sm font-semibold">{clips.length > 1 ? `Video ${index + 1}` : "Video"}</p>
+                    <iframe
+                      src={streamEmbedUrl(clip.stream_uid)}
+                      title={`Video ${index + 1}`}
+                      className="aspect-video w-full rounded-2xl border border-black/5"
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                ))}
               </div>
             )}
-            {voice && (
-              <div>
-                <p className="mb-2 text-sm font-semibold">Ses</p>
-                <VoiceMeter uid={voice.stream_uid} />
+            {voices.length > 0 && (
+              <div className="space-y-4">
+                {voices.map((clip, index) => (
+                  <div key={clip.id}>
+                    <p className="mb-2 text-sm font-semibold">{voices.length > 1 ? `Ses ${index + 1}` : "Ses"}</p>
+                    <VoiceMeter uid={clip.stream_uid} />
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -89,15 +98,34 @@ export default async function TalentHome() {
           </div>
           {photos?.length ? (
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {photos.map((p) => (
-                <figure key={p.id} className="overflow-hidden rounded-2xl border border-black/5">
-                  <img src={urls[p.storage_path]} alt={p.title ?? ""} className="aspect-[3/4] w-full bg-neon-soft object-cover" />
-                  <figcaption className="flex items-center justify-between px-3 py-2 text-xs">
-                    <span className={p.is_active ? "text-green-600" : "text-black/40"}>{p.is_active ? "● Satışta" : "○ Gizli"}</span>
-                    <span className="font-semibold">{formatTL(FIGURAN_PRICE)} · 1 yıl</span>
-                  </figcaption>
-                </figure>
-              ))}
+              {(() => {
+                const shots = photos.flatMap((p) => {
+                  const src = urls[p.storage_path];
+                  return src ? [{ src, alt: p.is_collage ? "Kolaj" : "Fotoğraf" }] : [];
+                });
+                return photos.map((p) => {
+                  const src = urls[p.storage_path];
+                  const index = shots.findIndex((shot) => shot.src === src);
+                  if (!src || index < 0) return null;
+                  return (
+                    <figure key={p.id} className={`overflow-hidden rounded-2xl border border-black/5 ${p.is_collage ? "col-span-2 sm:col-span-3" : ""}`}>
+                      <ZoomablePhoto
+                        src={src}
+                        alt={p.is_collage ? "Kolaj" : "Fotoğraf"}
+                        photos={shots}
+                        index={index}
+                        className={p.is_collage ? "block h-auto w-full" : "aspect-[3/4] w-full bg-neon-soft object-cover"}
+                      />
+                      <figcaption className="flex items-center justify-between px-3 py-2 text-xs">
+                        <span className={p.is_active ? "text-green-600" : "text-black/40"}>
+                          {p.is_collage ? "Kolaj" : p.is_active ? "● Satışta" : "○ Gizli"}
+                        </span>
+                        <span className="font-semibold">{formatTL(FIGURAN_PRICE)} · 1 yıl</span>
+                      </figcaption>
+                    </figure>
+                  );
+                });
+              })()}
             </div>
           ) : (
             <p className="mt-5 rounded-2xl bg-black/[0.03] p-6 text-sm text-black/50">

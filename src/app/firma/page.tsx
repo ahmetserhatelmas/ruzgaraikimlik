@@ -71,10 +71,12 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
   const rows = (data ?? [])
     .map((t) => {
       const photos = t.talent_photos.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);
+      const cover = photos.find((p) => !p.is_collage) ?? photos[0];
       const [firstName, ...rest] = t.display_name.trim().split(/\s+/);
       return {
         ...t,
         photos,
+        cover,
         firstName: firstName || t.display_name,
         surname: rest.join(" "),
         minPrice: photos.length ? Math.min(...photos.map((p) => Number(p.price))) : 0,
@@ -162,8 +164,8 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
               ? [t.age && `${t.age} yaş`, t.gender && GENDER_LABEL[t.gender], t.nationality, t.city, t.height_cm && `${t.height_cm} cm`].filter(Boolean).join(" · ")
               : null,
             restrictions: approved ? t.restrictions : null,
-            photoUrl: catalogThumb(t.photos[0].storage_path),
-            photoId: t.photos[0].id,
+            photoUrl: catalogThumb(t.cover.storage_path),
+            photoId: t.cover.id,
             photoCount: t.photos.length,
             sales: t.sales,
             owned: owned.has(t.id),

@@ -52,7 +52,8 @@ export async function GET(request: Request, context: { params: Promise<{ purchas
     const asked = Number(new URL(request.url).searchParams.get("n") || "1");
     return sendPhoto(purchase, base, Number.isInteger(asked) && asked > 0 ? asked : 1);
   }
-  return sendStream(purchase.talent_id!, kind === "voice" ? "voice" : "video", base);
+  const asked = Number(new URL(request.url).searchParams.get("n") || "1");
+  return sendStream(purchase.talent_id!, kind === "voice" ? "voice" : "video", base, Number.isInteger(asked) && asked > 0 ? asked : 1);
 }
 
 async function sendPhoto(purchase: Purchase, base: string, index: number) {
@@ -83,25 +84,27 @@ async function sendPhoto(purchase: Purchase, base: string, index: number) {
   });
 }
 
-async function sendStream(talentId: string, kind: "video" | "voice", base: string) {
+async function sendStream(talentId: string, kind: "video" | "voice", base: string, index: number) {
   const { data } = await createAdminClient()
     .from("talent_videos")
     .select("stream_uid")
     .eq("talent_id", talentId)
     .eq("kind", kind)
-    .maybeSingle();
-  if (!data?.stream_uid) return new NextResponse("Dosya bulunamadı.", { status: 404 });
+    .order("created_at");
+  const row = data?.[index - 1];
+  if (!row?.stream_uid) return new NextResponse("Dosya bulunamadı.", { status: 404 });
 
-  await ensureStreamDownload(data.stream_uid);
-  const file = await fetch(streamAudioUrl(data.stream_uid));
+  await ensureStreamDownload(row.stream_uid);
+  const file = await fetch(streamAudioUrl(row.stream_uid));
   if (!file.ok || !file.body) {
     return new NextResponse("Dosya hazırlanıyor. Bir dakika sonra tekrar deneyin.", { status: 404 });
   }
+  const suffix = (data?.length ?? 0) > 1 ? `-${index}` : "";
   if (kind === "video") {
     return new NextResponse(file.body, {
       headers: {
         "content-type": "video/mp4",
-        "content-disposition": attachment(`${base}-video.mp4`),
+        "content-disposition": attachment(`${base}-video${suffix}.mp4`),
         "cache-control": "private, no-store",
       },
     });
@@ -112,7 +115,7 @@ async function sendStream(talentId: string, kind: "video" | "voice", base: strin
     return new NextResponse(audio, {
       headers: {
         "content-type": "audio/mp4",
-        "content-disposition": attachment(`${base}-ses.m4a`),
+        "content-disposition": attachment(`${base}-ses${suffix}.m4a`),
         "cache-control": "private, no-store",
       },
     });

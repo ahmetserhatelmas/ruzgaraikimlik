@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { getSession, HOME_BY_ROLE, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatDateTime, formatTL } from "@/lib/format";
 import { LicenseDownloads } from "@/components/license-downloads";
+import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { licensePhotoPaths } from "@/lib/license-photos";
 import { isMediaLicense, usageLabel } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
@@ -30,6 +31,12 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
     : { data: [] };
   const photoPaths = licensePhotoPaths(photoRows ?? [], p.photo_path);
   const urls = await signedPhotoUrls(photoPaths);
+  const shots = photoPaths.flatMap((path) => (urls[path] ? [{ src: urls[path], alt: "Lisanslanan görüntü" }] : []));
+  const { data: mediaRows } = p.talent_id
+    ? await supabase.from("talent_videos").select("kind").eq("talent_id", p.talent_id)
+    : { data: [] as { kind: string }[] };
+  const videoCount = (mediaRows ?? []).filter((row) => row.kind === "video").length;
+  const voiceCount = (mediaRows ?? []).filter((row) => row.kind === "voice").length;
   const media = isMediaLicense(p);
   const usageName = usageLabel(p.usage_type, p);
   const active = new Date(p.ends_at) > new Date();
@@ -82,20 +89,20 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
               <Party title="Aracı / ajans" lines={["Rüzgar Ajans", "Beşiktaş, İstanbul"]} />
               <Party title="Düzenlenme" lines={[formatDateTime(p.created_at)]} />
             </div>
-            {photoPaths.some((path) => urls[path]) && (
+            {shots.length > 0 && (
               <figure className="space-y-3">
-                {photoPaths.map((path) =>
-                  urls[path] ? (
-                    <img
-                      key={path}
-                      src={urls[path]}
-                      alt="Lisanslanan görüntü"
-                      className="aspect-[3/4] w-full rounded-2xl bg-neon-soft object-contain"
-                    />
-                  ) : null,
-                )}
+                {shots.map((shot, index) => (
+                  <ZoomablePhoto
+                    key={shot.src}
+                    src={shot.src}
+                    alt={shot.alt}
+                    photos={shots}
+                    index={index}
+                    className="aspect-[3/4] w-full rounded-2xl bg-neon-soft object-contain"
+                  />
+                ))}
                 <figcaption className="text-center text-xs text-black/40">
-                  {photoPaths.length > 1 ? "Lisans konusu görüntüler" : "Lisans konusu görüntü"}
+                  {shots.length > 1 ? "Lisans konusu görüntüler" : "Lisans konusu görüntü"}
                 </figcaption>
               </figure>
             )}
@@ -115,9 +122,9 @@ export default async function ContractPage({ params, searchParams }: PageProps<"
           {profile.role === "company" && media && active && (
             <section className="mt-6 print:hidden">
               <h2 className="font-display text-lg font-bold">Dosyalarınız</h2>
-              <p className="mt-1 text-sm text-black/50">Bu lisans size özel. Fotoğrafları, videoyu ve ses dosyasını süre bitene kadar indirebilirsiniz.</p>
+              <p className="mt-1 text-sm text-black/50">Bu lisans size özel. Fotoğrafları, videoları ve ses dosyalarını süre bitene kadar indirebilirsiniz.</p>
               <div className="mt-3">
-                <LicenseDownloads purchaseId={p.id} photoCount={photoPaths.length} />
+                <LicenseDownloads purchaseId={p.id} photoCount={photoPaths.length} videoCount={videoCount} voiceCount={voiceCount} />
               </div>
             </section>
           )}

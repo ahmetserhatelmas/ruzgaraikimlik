@@ -6,6 +6,7 @@ import { Ban, Check, FileText } from "lucide-react";
 import { purchasePhoto } from "@/app/firma/actions";
 import { addPickedPhoto } from "@/app/firma/cart-actions";
 import { FormMessage } from "@/components/form-message";
+import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { VoiceMeter } from "@/components/voice-meter";
 import { calcPrice, DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, FIGURAN_PRICE, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
 import { streamEmbedUrl } from "@/lib/stream";
@@ -15,7 +16,7 @@ import type { UsageType } from "@/lib/types";
 
 type Choice = UsageType | "medya";
 
-type Photo = { id: string; url: string; price: number; title: string | null };
+type Photo = { id: string; url: string; price: number; title: string | null; collage?: boolean };
 
 export function PurchasePanel({
   photos,
@@ -23,18 +24,18 @@ export function PurchasePanel({
   restrictionsNote,
   talentName,
   hasMedia,
-  videoUid,
-  voiceUid,
+  videos,
+  voices,
 }: {
   photos: Photo[];
   restrictions: string[];
   restrictionsNote: string | null;
   talentName: string;
   hasMedia: boolean;
-  videoUid?: string;
-  voiceUid?: string;
+  videos: string[];
+  voices: string[];
 }) {
-  const [photoId, setPhotoId] = useState(photos[0]?.id);
+  const [photoId, setPhotoId] = useState(photos.find((item) => !item.collage)?.id ?? photos[0]?.id);
   const [usage, setUsage] = useState<Choice>("figuran");
   const [months, setMonths] = useState(12);
   const [state, action, pending] = useActionState(purchasePhoto, undefined);
@@ -47,24 +48,32 @@ export function PurchasePanel({
 
   return (
     <div>
-      {usage === "medya" && (videoUid || voiceUid) && (
+      {(usage === "medya" && (videos.length > 0 || voices.length > 0)) && (
         <section className="mb-8 grid gap-4 lg:grid-cols-2">
-          {videoUid && (
-            <div>
-              <h2 className="mb-2 font-display text-xl font-bold">Video</h2>
-              <iframe
-                src={streamEmbedUrl(videoUid)}
-                title="Video"
-                className="aspect-video w-full rounded-2xl border border-black/5 bg-black"
-                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
+          {videos.length > 0 && (
+            <div className="space-y-4">
+              {videos.map((uid, index) => (
+                <div key={uid}>
+                  <h2 className="mb-2 font-display text-xl font-bold">{videos.length > 1 ? `Video ${index + 1}` : "Video"}</h2>
+                  <iframe
+                    src={streamEmbedUrl(uid)}
+                    title={`Video ${index + 1}`}
+                    className="aspect-video w-full rounded-2xl border border-black/5 bg-black"
+                    allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ))}
             </div>
           )}
-          {voiceUid && (
-            <div>
-              <h2 className="mb-2 font-display text-xl font-bold">Ses</h2>
-              <VoiceMeter uid={voiceUid} />
+          {voices.length > 0 && (
+            <div className="space-y-4">
+              {voices.map((uid, index) => (
+                <div key={uid}>
+                  <h2 className="mb-2 font-display text-xl font-bold">{voices.length > 1 ? `Ses ${index + 1}` : "Ses"}</h2>
+                  <VoiceMeter uid={uid} />
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -73,7 +82,16 @@ export function PurchasePanel({
       <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
       <div>
         <div className="overflow-hidden rounded-3xl border border-black/5 bg-white">
-          <img src={photo?.url} alt={talentName} className="aspect-[4/5] w-full bg-neon-soft object-contain" />
+          {photo && (
+            <ZoomablePhoto
+              src={photo.url}
+              alt={photo.collage ? "Kolaj" : talentName}
+              badge="label"
+              photos={photos.map((item) => ({ src: item.url, alt: item.collage ? "Kolaj" : talentName }))}
+              index={Math.max(0, photos.findIndex((item) => item.id === photo.id))}
+              className={photo.collage ? "block h-auto w-full" : "aspect-[4/5] w-full bg-neon-soft object-contain"}
+            />
+          )}
         </div>
         <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6">
           {photos.map((p) => (
@@ -83,7 +101,8 @@ export function PurchasePanel({
               onClick={() => setPhotoId(p.id)}
               className={`relative overflow-hidden rounded-2xl border-2 transition ${p.id === photo?.id ? "border-neon neon-glow" : "border-transparent opacity-70 hover:opacity-100"}`}
             >
-              <img src={p.url} alt="" className="aspect-[3/4] w-full bg-neon-soft object-contain" />
+              <img src={p.url} alt="" className={p.collage ? "block h-auto w-full" : "aspect-[3/4] w-full bg-neon-soft object-contain"} />
+              {p.collage && <span className="absolute left-1 top-1 rounded bg-white/90 px-1 text-[10px] font-semibold">Kolaj</span>}
               <span className="absolute inset-x-1 bottom-1 rounded-md bg-white/90 text-[10px] font-semibold">
                 {formatTL(usage === "figuran" ? FIGURAN_PICKED_PRICE : calcPrice(p.price, usage, pricedMonths).total)}
               </span>
@@ -180,7 +199,7 @@ export function PurchasePanel({
 
         <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
           <div className="flex justify-between text-sm text-white/60">
-            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · seçerek · 1 yıl" : "Taban fiyat (3 ay)"}</span>
+            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · seçerek · 1 yıl" : "Taban fiyat (1 yıl)"}</span>
             <span>{usage === "oyuncu" ? formatTL(photo?.price ?? 0) : usage === "figuran" ? "Seçerek" : "Sabit lisans"}</span>
           </div>
           <div className="flex items-end justify-between">

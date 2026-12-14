@@ -51,6 +51,29 @@ export async function createDirectUpload(kind: MediaKind, talentId: string) {
   return { uploadURL: String(result.uploadURL), id: String(result.uid) };
 }
 
+export async function uploadImage(bytes: Buffer) {
+  const { accountId, token } = credentials();
+  const body = new FormData();
+  body.append("file", new File([Uint8Array.from(bytes)], "kolaj.jpg", { type: "image/jpeg" }));
+  body.append("requireSignedURLs", "false");
+  body.append("metadata", JSON.stringify({ kind: "collage" }));
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/images/v1`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+    signal: AbortSignal.timeout(60_000),
+  });
+  const json = (await res.json()) as {
+    success: boolean;
+    errors?: { message: string }[];
+    result?: { id?: string; variants?: string[] };
+  };
+  if (!json.success || !json.result?.id || !json.result.variants?.[0]) {
+    throw new Error(json.errors?.map((error) => error.message).join(" ") || "Kolaj yüklenemedi.");
+  }
+  return { id: json.result.id, url: json.result.variants[0] };
+}
+
 export async function imageDeliveryUrl(imageId: string) {
   const result = await cf(`/images/v1/${imageId}`);
   const variants = result.variants as string[] | undefined;

@@ -43,7 +43,10 @@ export function LoginForm({ initialTab, next }: { initialTab: "oyuncu" | "firma"
           <input id="email" name="email" type="email" required className="input" placeholder="ornek@mail.com" />
         </div>
         <div>
-          <label className="label" htmlFor="password">Şifre</label>
+          <div className="flex items-center justify-between gap-3">
+            <label className="label mb-0" htmlFor="password">Şifre</label>
+            <Link href="/sifre" className="text-xs font-semibold text-neon hover:underline">Şifreni mi unuttun?</Link>
+          </div>
           <input id="password" name="password" type="password" required className="input" placeholder="••••••••" />
         </div>
         <FormMessage state={state} />

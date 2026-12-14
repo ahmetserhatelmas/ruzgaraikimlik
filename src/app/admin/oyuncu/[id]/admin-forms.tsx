@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
-import { addPhoto, deleteTalentVideo, saveTalentContract, saveTalentVideo } from "@/app/admin/actions";
+import { addPhoto, deleteTalentVideo, saveTalentContract, saveTalentVideo, syncTalentCollage } from "@/app/admin/actions";
+import { ConfirmForm } from "@/components/confirm-form";
 import { FormMessage } from "@/components/form-message";
 import { ProgressBar } from "@/components/progress-bar";
 import { VoiceMeter } from "@/components/voice-meter";
@@ -121,8 +122,23 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
-  const [names, setNames] = useState<string[]>([]);
+  const [progressLabel, setProgressLabel] = useState("Yükleniyor");
+  const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
   const [msg, setMsg] = useState<{ error?: string; message?: string }>();
+  const previewsRef = useRef(previews);
+  previewsRef.current = previews;
+
+  useEffect(() => () => {
+    previewsRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+  }, []);
+
+  function choosePhotos(list: FileList | null) {
+    const files = Array.from(list ?? []);
+    previewsRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+    const next = files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) }));
+    previewsRef.current = next;
+    setPreviews(next);
+  }
 
   async function upload(e: React.FormEvent) {
     e.preventDefault();
@@ -132,52 +148,77 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
 
     setBusy(true);
     setProgress(0);
+    setProgressLabel("Yükleniyor");
     setMsg(undefined);
+    let savedCount = 0;
+    let failed: string | undefined;
     for (let index = 0; index < files.length; index++) {
       const file = files[index];
       const res = await uploadToCloudflare(file, "photo", talentId, (ratio) => {
         setProgress(((index + ratio) / files.length) * 100);
       });
       if ("error" in res) {
-        setBusy(false);
-        setProgress(null);
-        return setMsg({ error: `${file.name}: ${res.error}` });
+        failed = `${file.name}: ${res.error}`;
+        break;
       }
       const saved = await addPhoto({ talentId, imageId: res.id, price: Number(price), title });
       if (saved.error) {
-        setBusy(false);
-        setProgress(null);
-        return setMsg({ error: saved.error });
+        failed = saved.error;
+        break;
       }
+      savedCount += 1;
+    }
+    let note = "";
+    if (savedCount) {
+      setProgressLabel("Kolaj hazırlanıyor");
+      setProgress(100);
+      const collage = await syncTalentCollage(talentId);
+      if (collage.error) note = " Kolaj oluşturulamadı.";
+      else if (collage.made) note = " Kolaj eklendi.";
     }
     setBusy(false);
     setProgress(null);
-    setMsg({ message: `${files.length} fotoğraf yüklendi.` });
-    if (fileRef.current) fileRef.current.value = "";
-    setNames([]);
+    if (failed) setMsg({ error: note ? `${failed}${note}` : failed });
+    else setMsg({ message: `${savedCount} fotoğraf yüklendi.${note}` });
+    if (savedCount) {
+      if (fileRef.current) fileRef.current.value = "";
+      previewsRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+      previewsRef.current = [];
+      setPreviews([]);
+    }
     router.refresh();
   }
 
   return (
     <form onSubmit={upload} className="card space-y-4">
       <h2 className="font-display text-xl font-bold">Fotoğraflar</h2>
-      <p className="text-sm text-black/55">Bir veya birden fazla çekim. Dosyalar Cloudflare Images'a gider ve katalogda kullanılır.</p>
+      <p className="text-sm text-black/55">Bir veya birden fazla çekim. Birden fazla fotoğraf varsa bunlar tek karede bir kolaj olarak da eklenir.</p>
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-neon bg-neon-soft p-8 text-center text-sm text-neon-deep hover:bg-neon/15">
         <Upload className="size-6" />
         <span className="rounded-full bg-neon px-5 py-2 text-sm font-semibold text-white">Fotoğrafları seç</span>
-        <span className="max-w-full truncate text-xs font-medium text-black/55">{names.length ? names.join(", ") : "Bir veya birden fazla dosya"}</span>
+        <span className="max-w-full truncate text-xs font-medium text-black/55">{previews.length ? `${previews.length} fotoğraf seçildi` : "Bir veya birden fazla dosya"}</span>
         <input
           ref={fileRef}
           type="file"
           accept="image/*"
           multiple
           className="sr-only"
-          onChange={(e) => setNames(Array.from(e.target.files ?? []).map((file) => file.name))}
+          onChange={(e) => choosePhotos(e.target.files)}
         />
       </label>
+      {previews.length > 0 && (
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {previews.map((item) => (
+            <figure key={item.url} className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+              <img src={item.url} alt={item.name} className="aspect-[3/4] w-full object-cover" />
+              <figcaption className="truncate px-2 py-1.5 text-[10px] font-medium text-black/50">{item.name}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">Oyuncu taban fiyatı (₺ · 3 ay)</label>
+          <label className="label">Oyuncu taban fiyatı (₺ · 1 yıl)</label>
           <input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} className="input" />
           <p className="mt-1 text-xs text-black/45">AI figüran her fotoğrafta 2.000 TL ve 1 yıldır.</p>
         </div>
@@ -186,7 +227,7 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
           <input value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="Portre · stüdyo ışığı" />
         </div>
       </div>
-      {progress !== null && <ProgressBar label="Yükleniyor" percent={progress} />}
+      {progress !== null && <ProgressBar label={progressLabel} percent={progress} />}
       <FormMessage state={msg} />
       <button disabled={busy} className="btn-neon">{busy ? "Yükleniyor…" : "Yükle"}</button>
     </form>
@@ -196,11 +237,11 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
 export function VideoUploader({
   talentId,
   kind,
-  existing,
+  items,
 }: {
   talentId: string;
   kind: "video" | "voice";
-  existing: TalentVideo | null;
+  items: TalentVideo[];
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -208,7 +249,22 @@ export function VideoUploader({
   const [phase, setPhase] = useState<"upload" | "process" | "pack" | null>(null);
   const [percent, setPercent] = useState(0);
   const [name, setName] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ error?: string; message?: string }>();
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
+
+  function chooseMedia(file: File | undefined) {
+    setName(file?.name ?? "");
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    const next = file ? URL.createObjectURL(file) : null;
+    previewRef.current = next;
+    setPreview(next);
+  }
   const title = kind === "voice" ? "Ses videosu" : "Video";
 
   async function upload(e: React.FormEvent) {
@@ -239,6 +295,9 @@ export function VideoUploader({
     setMsg({ message: "Hazır." });
     if (fileRef.current) fileRef.current.value = "";
     setName("");
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = null;
+    setPreview(null);
     router.refresh();
   }
 
@@ -248,18 +307,30 @@ export function VideoUploader({
         <h2 className="font-display text-xl font-bold">{title}</h2>
         <p className="mt-1 text-sm text-black/55">
           {kind === "voice"
-            ? "Konuştuğu kısa kayıt. Sadece ses çalar, görüntü yok. En fazla 10 dakika."
-            : "Tanıtım veya çekim videosu. En fazla 1 saat. Dosya Cloudflare Stream'e gider."}
+            ? "Konuştuğu kayıtlar. Sadece ses çalar, görüntü yok. İstediğin kadar ekleyebilirsin. Her kayıt en fazla 10 dakika."
+            : "Tanıtım veya çekim videoları. İstediğin kadar ekleyebilirsin. Her dosya en fazla 1 saat."}
         </p>
       </div>
-      {existing && (kind === "voice" ? <VoiceMeter uid={existing.stream_uid} /> : (
-        <iframe
-          src={streamEmbedUrl(existing.stream_uid)}
-          title={title}
-          className="aspect-video w-full rounded-2xl border border-black/5"
-          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-        />
+      {items.map((item, index) => (
+        <div key={item.id} className="space-y-2">
+          <p className="text-xs font-semibold text-black/45">{title} {items.length > 1 ? index + 1 : ""}</p>
+          {kind === "voice" ? <VoiceMeter uid={item.stream_uid} /> : (
+            <iframe
+              src={streamEmbedUrl(item.stream_uid)}
+              title={`${title} ${index + 1}`}
+              className="aspect-video w-full rounded-2xl border border-black/5"
+              allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          )}
+          <ConfirmForm
+            action={deleteTalentVideo}
+            fields={{ video_id: item.id }}
+            message={kind === "voice" ? "Bu ses kaydı silinsin mi?" : "Bu video silinsin mi?"}
+            label={kind === "voice" ? "Sesi sil" : "Videoyu sil"}
+            buttonClass="text-xs font-semibold text-black/45 hover:text-red-600"
+          />
+        </div>
       ))}
       <form onSubmit={upload} className="space-y-3">
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-neon bg-neon-soft px-4 py-3 text-sm hover:bg-neon/15">
@@ -270,9 +341,15 @@ export function VideoUploader({
             type="file"
             accept={kind === "voice" ? "audio/*,video/*" : "video/*"}
             className="sr-only"
-            onChange={(e) => setName(e.target.files?.[0]?.name ?? "")}
+            onChange={(e) => chooseMedia(e.target.files?.[0])}
           />
         </label>
+        {preview && kind === "video" && (
+          <video src={preview} controls playsInline className="aspect-video w-full rounded-2xl bg-black" />
+        )}
+        {preview && kind === "voice" && (
+          <audio src={preview} controls className="w-full" />
+        )}
         {phase && (
           <ProgressBar
             label={phase === "upload" ? "Yükleniyor" : phase === "pack" ? "Açılıyor" : "Hazırlanıyor"}
@@ -282,16 +359,10 @@ export function VideoUploader({
         <FormMessage state={msg} />
         <div className="flex gap-2">
           <button disabled={busy} className="btn-neon">
-            {phase === "upload" ? "Yükleniyor…" : phase === "pack" ? "Açılıyor…" : phase === "process" ? "Hazırlanıyor…" : existing ? "Yenisiyle değiştir" : "Yükle"}
+            {phase === "upload" ? "Yükleniyor…" : phase === "pack" ? "Açılıyor…" : phase === "process" ? "Hazırlanıyor…" : "Ekle"}
           </button>
         </div>
       </form>
-      {existing && (
-        <form action={deleteTalentVideo}>
-          <input type="hidden" name="video_id" value={existing.id} />
-          <button className="text-xs font-semibold text-black/45 hover:text-red-600">{kind === "voice" ? "Sesi sil" : "Videoyu sil"}</button>
-        </form>
-      )}
     </div>
   );
 }

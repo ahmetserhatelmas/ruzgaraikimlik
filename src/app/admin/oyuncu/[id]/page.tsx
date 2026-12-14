@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Trash2 } from "lucide-react";
 import { deletePhoto, updatePhoto } from "@/app/admin/actions";
+import { ConfirmForm } from "@/components/confirm-form";
 import { PageHeader } from "@/components/dashboard-shell";
+import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { PurchaseTable } from "@/components/purchase-table";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
@@ -21,7 +23,7 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
     supabase.from("talent_photos").select("*").eq("talent_id", id).order("sort_order").returns<TalentPhoto[]>(),
     supabase.from("purchases").select("*").eq("talent_id", id).order("created_at", { ascending: false }).returns<Purchase[]>(),
-    supabase.from("talent_videos").select("*").eq("talent_id", id).returns<TalentVideo[]>(),
+    supabase.from("talent_videos").select("*").eq("talent_id", id).order("created_at").returns<TalentVideo[]>(),
   ]);
   if (!talent || !profile) notFound();
 
@@ -49,8 +51,8 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
         </div>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <VideoUploader talentId={talent.id} kind="video" existing={(videos ?? []).find((v) => v.kind === "video") ?? null} />
-          <VideoUploader talentId={talent.id} kind="voice" existing={(videos ?? []).find((v) => v.kind === "voice") ?? null} />
+          <VideoUploader talentId={talent.id} kind="video" items={(videos ?? []).filter((v) => v.kind === "video")} />
+          <VideoUploader talentId={talent.id} kind="voice" items={(videos ?? []).filter((v) => v.kind === "voice")} />
         </div>
       )}
 
@@ -62,28 +64,60 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
           </div>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(photos ?? []).map((p) => (
-            <div key={p.id} className="overflow-hidden rounded-2xl border border-black/5">
-              <img src={urls[p.storage_path]} alt="" className="aspect-[3/4] w-full bg-neon-soft object-cover" />
-              <form action={updatePhoto} className="space-y-2 p-3">
-                <input type="hidden" name="photo_id" value={p.id} />
-                <input type="hidden" name="talent_id" value={talent.id} />
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı">₺</span>
-                  <input name="price" type="number" min={1} defaultValue={p.price} className="input py-1.5" />
-                </div>
-                <label className="flex items-center gap-2 text-xs">
-                  <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="accent-neon" /> Satışta
-                </label>
+          {(() => {
+            const shots = (photos ?? []).flatMap((p) => {
+              const src = urls[p.storage_path];
+              return src ? [{ src, alt: p.is_collage ? "Kolaj" : "Fotoğraf" }] : [];
+            });
+            return (photos ?? []).map((p) => {
+              const src = urls[p.storage_path];
+              const index = shots.findIndex((shot) => shot.src === src);
+              return (
+            <div key={p.id} className={`overflow-hidden rounded-2xl border border-black/5 ${p.is_collage ? "sm:col-span-2" : ""}`}>
+              {src && index >= 0 ? (
+                <ZoomablePhoto
+                  src={src}
+                  alt={p.is_collage ? "Kolaj" : "Fotoğraf"}
+                  photos={shots}
+                  index={index}
+                  className={p.is_collage ? "block h-auto w-full" : "aspect-[3/4] w-full bg-neon-soft object-cover"}
+                />
+              ) : null}
+              <div className="space-y-2 p-3">
+                <form id={`photo-${p.id}`} action={updatePhoto} className="space-y-2">
+                  <input type="hidden" name="photo_id" value={p.id} />
+                  <input type="hidden" name="talent_id" value={talent.id} />
+                  {p.is_collage && <p className="text-xs font-semibold text-neon-deep">Kolaj · çekimler değişince yenilenir</p>}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı, 1 yıl">₺</span>
+                    <input name="price" type="number" min={1} defaultValue={p.price} className="input py-1.5" />
+                  </div>
+                  {p.is_collage ? (
+                    <input type="hidden" name="is_active" value="on" />
+                  ) : (
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="accent-neon" /> Satışta
+                    </label>
+                  )}
+                </form>
                 <div className="flex gap-2">
-                  <button className="btn-dark flex-1 px-3 py-1.5 text-xs">Güncelle</button>
-                  <button formAction={deletePhoto} className="btn-ghost px-3 py-1.5 text-xs hover:border-red-400 hover:text-red-600" aria-label="Sil">
-                    <Trash2 className="size-3.5" />
-                  </button>
+                  <button form={`photo-${p.id}`} className="btn-dark flex-1 px-3 py-1.5 text-xs">Güncelle</button>
+                  {!p.is_collage && (
+                    <ConfirmForm
+                      action={deletePhoto}
+                      fields={{ photo_id: p.id }}
+                      message="Bu fotoğraf silinsin mi?"
+                      label={<Trash2 className="size-3.5" />}
+                      ariaLabel="Sil"
+                      buttonClass="btn-ghost px-3 py-1.5 text-xs hover:border-red-400 hover:text-red-600"
+                    />
+                  )}
                 </div>
-              </form>
+              </div>
             </div>
-          ))}
+              );
+            });
+          })()}
           {!photos?.length && <p className="text-sm text-black/50">Henüz fotoğraf yüklenmedi.</p>}
         </div>
       </section>
