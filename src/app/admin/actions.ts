@@ -50,7 +50,7 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   const gender = str(form, "gender");
   const postedCity = str(form, "city");
   const postedHeight = str(form, "height_cm");
-  let city = cityOf(postedCity) || null;
+  let city: string | null = cityOf(postedCity) || null;
   if (!city && postedCity && current?.city === postedCity) city = postedCity;
   let height = heightOf(postedHeight);
   const postedNumber = Number.parseInt(postedHeight, 10);

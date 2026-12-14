@@ -38,7 +38,7 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
   const postedCity = str(form, "city");
   const postedHeight = str(form, "height_cm");
   const knownCity = cityOf(postedCity);
-  let city = knownCity || null;
+  let city: string | null = knownCity || null;
   let height = heightOf(postedHeight);
   if ((!city && postedCity) || (height == null && postedHeight)) {
     const { data } = await supabase.from("talents").select("city, height_cm").eq("id", user.id).maybeSingle<{ city: string | null; height_cm: number | null }>();
