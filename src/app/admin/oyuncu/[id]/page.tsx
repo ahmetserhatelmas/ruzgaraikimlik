@@ -46,7 +46,7 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
       </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <ContractForm talent={talent} />
+        <ContractForm talent={talent} profile={profile} />
         <PhotoUploader talentId={talent.id} />
       </div>
 

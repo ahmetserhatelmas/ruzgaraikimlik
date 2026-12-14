@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cityOf } from "@/lib/cities";
+import { heightOf } from "@/lib/heights";
 import { nationalityOf } from "@/lib/nationalities";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { FormState } from "@/app/(auth)/actions";
@@ -33,6 +35,17 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
   const { supabase, user } = await requireRole("talent");
   const fullName = str(form, "full_name");
   const gender = str(form, "gender");
+  const postedCity = str(form, "city");
+  const postedHeight = str(form, "height_cm");
+  const knownCity = cityOf(postedCity);
+  let city = knownCity || null;
+  let height = heightOf(postedHeight);
+  if ((!city && postedCity) || (height == null && postedHeight)) {
+    const { data } = await supabase.from("talents").select("city, height_cm").eq("id", user.id).maybeSingle<{ city: string | null; height_cm: number | null }>();
+    if (!city && data?.city === postedCity) city = postedCity;
+    const postedNumber = Number.parseInt(postedHeight, 10);
+    if (height == null && data?.height_cm === postedNumber && postedNumber >= 50 && postedNumber <= 250) height = postedNumber;
+  }
 
   const [p, t] = await Promise.all([
     supabase
@@ -44,11 +57,11 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
       .update({
         display_name: fullName,
         bio: str(form, "bio") || null,
-        city: str(form, "city") || null,
+        city,
         nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
         gender: ["kadin", "erkek", "diger"].includes(gender) ? gender : null,
         birth_year: intOrNull(form, "birth_year"),
-        height_cm: intOrNull(form, "height_cm"),
+        height_cm: height,
       })
       .eq("id", user.id),
   ]);

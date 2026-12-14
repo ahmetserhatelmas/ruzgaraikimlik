@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { deleteMyAccount, updateTalentProfile } from "../actions";
 import { FormMessage } from "@/components/form-message";
+import { CITIES, cityOf } from "@/lib/cities";
+import { HEIGHTS, heightOf } from "@/lib/heights";
 import { NATIONALITIES } from "@/lib/nationalities";
 import type { Profile, Talent } from "@/lib/types";
 
@@ -16,7 +18,16 @@ export function TalentProfileForm({ profile, talent }: { profile: Profile; talen
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ad soyad" name="full_name" defaultValue={profile.full_name} required />
         <Field label="Telefon" name="phone" defaultValue={profile.phone ?? ""} />
-        <Field label="Şehir" name="city" defaultValue={talent.city ?? ""} />
+        <div>
+          <label className="label">Şehir</label>
+          <select name="city" defaultValue={cityOf(talent.city) || talent.city || ""} className="input">
+            <option value="">Seçin</option>
+            {talent.city && !cityOf(talent.city) && <option value={talent.city}>{talent.city}</option>}
+            {CITIES.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="label">Uyruk</label>
           <select name="nationality" defaultValue={talent.nationality ?? "Türkiye"} className="input">
@@ -35,7 +46,16 @@ export function TalentProfileForm({ profile, talent }: { profile: Profile; talen
           </select>
         </div>
         <Field label="Doğum yılı" name="birth_year" type="number" defaultValue={talent.birth_year?.toString() ?? ""} />
-        <Field label="Boy (cm)" name="height_cm" type="number" defaultValue={talent.height_cm?.toString() ?? ""} />
+        <div>
+          <label className="label">Boy</label>
+          <select name="height_cm" defaultValue={talent.height_cm ? String(talent.height_cm) : ""} className="input">
+            <option value="">Seçin</option>
+            {talent.height_cm && !heightOf(String(talent.height_cm)) && <option value={talent.height_cm}>{talent.height_cm} cm</option>}
+            {HEIGHTS.map((item) => (
+              <option key={item} value={item}>{item} cm</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div>
         <label className="label">Kısa tanıtım</label>

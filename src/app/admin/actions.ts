@@ -7,6 +7,9 @@ import { rebuildTalentCollage } from "@/lib/talent-collage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nationalityOf } from "@/lib/nationalities";
 import { openingPassword } from "@/lib/opening-password";
+import { APPEARANCE_TAGS } from "@/lib/appearance";
+import { cityOf } from "@/lib/cities";
+import { heightOf } from "@/lib/heights";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { FormState } from "@/app/(auth)/actions";
 
@@ -24,29 +27,70 @@ export async function saveTalentContract(_: FormState, form: FormData): Promise<
   const status = str(form, "status");
   if (!["pending", "active", "passive"].includes(status)) return { error: "Geçersiz durum." };
 
+  const fullName = str(form, "full_name");
+  if (fullName.length < 2) return { error: "Ad soyad gerekli." };
+  const yearRaw = str(form, "birth_year");
+  let birthYear: number | null = null;
+  if (yearRaw) {
+    const year = Number.parseInt(yearRaw, 10);
+    if (!Number.isFinite(year) || year < 1920 || year > new Date().getFullYear()) return { error: "Doğum yılı geçersiz." };
+    birthYear = year;
+  }
+
   const signedAt = str(form, "contract_signed_at");
   const allowed = new Set<string>(RESTRICTIONS.map((item) => item.code));
   const restrictions = form.getAll("restrictions").map(String).filter((code) => allowed.has(code));
-
-  const { error } = await supabase
+  const { data: current } = await supabase
     .from("talents")
-    .update({
-      status,
-      contract_signed_at: signedAt ? new Date(signedAt).toISOString() : null,
-      contract_ref: str(form, "contract_ref") || null,
-      appearance_tags: str(form, "appearance_tags").split(",").map((t) => t.trim()).filter(Boolean),
-      nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
-      restrictions,
-      restrictions_note: str(form, "restrictions_note") || null,
-    })
-    .eq("id", id);
-  if (error) return { error: error.message };
+    .select("appearance_tags, city, height_cm")
+    .eq("id", id)
+    .maybeSingle<{ appearance_tags: string[]; city: string | null; height_cm: number | null }>();
+  const knownTags = new Set<string>([...APPEARANCE_TAGS, ...(current?.appearance_tags ?? [])]);
+  const appearanceTags = [...new Set(form.getAll("appearance_tags").map(String).filter((tag) => knownTags.has(tag)))];
+  const gender = str(form, "gender");
+  const postedCity = str(form, "city");
+  const postedHeight = str(form, "height_cm");
+  let city = cityOf(postedCity) || null;
+  if (!city && postedCity && current?.city === postedCity) city = postedCity;
+  let height = heightOf(postedHeight);
+  const postedNumber = Number.parseInt(postedHeight, 10);
+  if (height == null && current?.height_cm === postedNumber && postedNumber >= 50 && postedNumber <= 250) height = postedNumber;
+
+  const [{ error }, { error: profileError }] = await Promise.all([
+    supabase
+      .from("talents")
+      .update({
+        display_name: fullName,
+        bio: str(form, "bio") || null,
+        city,
+        birth_year: birthYear,
+        height_cm: height,
+        status,
+        contract_signed_at: signedAt ? new Date(signedAt).toISOString() : null,
+        contract_ref: str(form, "contract_ref") || null,
+        appearance_tags: appearanceTags,
+        gender: gender === "kadin" || gender === "erkek" || gender === "diger" ? gender : null,
+        nationality: nationalityOf(str(form, "nationality")) || "Türkiye",
+        restrictions,
+        restrictions_note: str(form, "restrictions_note") || null,
+      })
+      .eq("id", id),
+    supabase
+      .from("profiles")
+      .update({
+        full_name: fullName,
+        phone: str(form, "phone") || null,
+        iban: str(form, "iban").replace(/\s/g, "") || null,
+      })
+      .eq("id", id),
+  ]);
+  if (error || profileError) return { error: (error ?? profileError)!.message };
 
   revalidatePath(`/admin/oyuncu/${id}`);
   revalidatePath("/admin");
   revalidatePath("/firma");
   revalidatePath(`/firma/oyuncu/${id}`);
-  revalidatePath("/oyuncu");
+  revalidatePath("/oyuncu", "layout");
   return { message: "Kaydedildi." };
 }
 

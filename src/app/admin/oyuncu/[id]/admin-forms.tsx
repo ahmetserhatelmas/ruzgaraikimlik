@@ -9,9 +9,13 @@ import { FormMessage } from "@/components/form-message";
 import { ProgressBar } from "@/components/progress-bar";
 import { VoiceMeter } from "@/components/voice-meter";
 import { streamEmbedUrl } from "@/lib/stream";
+import { APPEARANCE_GROUPS, APPEARANCE_TAGS } from "@/lib/appearance";
+import { CITIES, cityOf } from "@/lib/cities";
+import { GENDER_LABEL } from "@/lib/format";
+import { HEIGHTS, heightOf } from "@/lib/heights";
 import { NATIONALITIES } from "@/lib/nationalities";
 import { RESTRICTIONS } from "@/lib/restrictions";
-import type { Talent, TalentVideo } from "@/lib/types";
+import type { Profile, Talent, TalentVideo } from "@/lib/types";
 
 function postFile(url: string, file: File, onProgress: (ratio: number) => void) {
   return new Promise<void>((resolve, reject) => {
@@ -73,12 +77,12 @@ async function waitUntilReady(
   }
 }
 
-export function ContractForm({ talent }: { talent: Talent }) {
+export function ContractForm({ talent, profile }: { talent: Talent; profile: Profile }) {
   const [state, action, pending] = useActionState(saveTalentContract, undefined);
 
   return (
     <form action={action} className="card space-y-4">
-      <h2 className="font-display text-xl font-bold">Islak imza & durum</h2>
+      <h2 className="font-display text-xl font-bold">Profil & sözleşme</h2>
       <input type="hidden" name="talent_id" value={talent.id} />
       <div>
         <label className="label">Durum</label>
@@ -97,18 +101,96 @@ export function ContractForm({ talent }: { talent: Talent }) {
           <label className="label">Arşiv / dosya no</label>
           <input name="contract_ref" defaultValue={talent.contract_ref ?? ""} className="input" placeholder="A-1000" />
         </div>
+        <div>
+          <label className="label">Ad soyad</label>
+          <input name="full_name" required minLength={2} defaultValue={profile.full_name} className="input" />
+        </div>
+        <div>
+          <label className="label">Telefon</label>
+          <input name="phone" defaultValue={profile.phone ?? ""} className="input" />
+        </div>
+        <div>
+          <label className="label">Şehir</label>
+          <select name="city" defaultValue={cityOf(talent.city) || talent.city || ""} className="input">
+            <option value="">Seçin</option>
+            {talent.city && !cityOf(talent.city) && <option value={talent.city}>{talent.city}</option>}
+            {CITIES.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label">Uyruk</label>
+          <select name="nationality" defaultValue={talent.nationality ?? "Türkiye"} className="input">
+            {NATIONALITIES.map((item) => (
+              <option key={item} value={item}>{item}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label">Doğum yılı</label>
+          <input name="birth_year" type="number" min={1920} max={new Date().getFullYear()} defaultValue={talent.birth_year ?? ""} className="input" placeholder="1998" />
+        </div>
+        <div>
+          <label className="label">Boy</label>
+          <select name="height_cm" defaultValue={talent.height_cm ? String(talent.height_cm) : ""} className="input">
+            <option value="">Seçin</option>
+            {talent.height_cm && !heightOf(String(talent.height_cm)) && <option value={talent.height_cm}>{talent.height_cm} cm</option>}
+            {HEIGHTS.map((item) => (
+              <option key={item} value={item}>{item} cm</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div>
-        <label className="label">Uyruk</label>
-        <select name="nationality" defaultValue={talent.nationality ?? "Türkiye"} className="input">
-          {NATIONALITIES.map((item) => (
-            <option key={item} value={item}>{item}</option>
+        <label className="label">Kısa tanıtım</label>
+        <textarea name="bio" rows={3} defaultValue={talent.bio ?? ""} className="input" placeholder="Firmaların göreceği kısa bir tanıtım" />
+      </div>
+      <div>
+        <label className="label">IBAN</label>
+        <input name="iban" defaultValue={profile.iban ?? ""} className="input" placeholder="TR00 0000 0000 0000 0000 0000 00" />
+      </div>
+      <div>
+        <label className="label">Cinsiyet</label>
+        <div className="flex flex-wrap gap-1.5">
+          {(["kadin", "erkek", "diger"] as const).map((value) => (
+            <label key={value} className="cursor-pointer rounded-full border border-black/10 px-3 py-1.5 text-xs has-checked:border-neon has-checked:bg-neon-soft has-checked:font-semibold">
+              <input type="radio" name="gender" value={value} defaultChecked={talent.gender === value} className="sr-only" />
+              {GENDER_LABEL[value]}
+            </label>
           ))}
-        </select>
+        </div>
       </div>
       <div>
-        <label className="label">Görünüm etiketleri (virgülle)</label>
-        <input name="appearance_tags" defaultValue={talent.appearance_tags.join(", ")} className="input" placeholder="Kumral, Sakallı, Atletik" />
+        <label className="label">Görünüm</label>
+        <div className="space-y-3">
+          {APPEARANCE_GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="mb-1.5 text-xs font-semibold text-black/45">{group.title}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {group.tags.map((tag) => (
+                  <label key={tag} className="cursor-pointer rounded-full border border-black/10 px-3 py-1.5 text-xs has-checked:border-neon has-checked:bg-neon-soft has-checked:font-semibold">
+                    <input type="checkbox" name="appearance_tags" value={tag} defaultChecked={talent.appearance_tags.includes(tag)} className="sr-only" />
+                    {tag}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+          {talent.appearance_tags.filter((tag) => !(APPEARANCE_TAGS as readonly string[]).includes(tag)).length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-semibold text-black/45">Kayıtlı</p>
+              <div className="flex flex-wrap gap-1.5">
+                {talent.appearance_tags.filter((tag) => !(APPEARANCE_TAGS as readonly string[]).includes(tag)).map((tag) => (
+                  <label key={tag} className="cursor-pointer rounded-full border border-black/10 px-3 py-1.5 text-xs has-checked:border-neon has-checked:bg-neon-soft has-checked:font-semibold">
+                    <input type="checkbox" name="appearance_tags" value={tag} defaultChecked className="sr-only" />
+                    {tag}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       <div>
         <label className="label">Kullanım yasakları</label>
@@ -155,6 +237,24 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
     const next = files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) }));
     previewsRef.current = next;
     setPreviews(next);
+  }
+
+  function clearPhotos() {
+    if (fileRef.current) fileRef.current.value = "";
+    choosePhotos(null);
+  }
+
+  function removePhoto(index: number) {
+    const files = Array.from(fileRef.current?.files ?? []);
+    files.splice(index, 1);
+    if (!files.length || !fileRef.current) {
+      clearPhotos();
+      return;
+    }
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    fileRef.current.files = transfer.files;
+    choosePhotos(fileRef.current.files);
   }
 
   async function upload(e: React.FormEvent) {
@@ -225,10 +325,13 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
       </label>
       {previews.length > 0 && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-          {previews.map((item) => (
+          {previews.map((item, index) => (
             <figure key={item.url} className="overflow-hidden rounded-2xl border border-black/5 bg-white">
               <img src={item.url} alt={item.name} className="aspect-[3/4] w-full object-cover" />
-              <figcaption className="truncate px-2 py-1.5 text-[10px] font-medium text-black/50">{item.name}</figcaption>
+              <figcaption className="flex items-center justify-between gap-1 px-2 py-1.5">
+                <span className="truncate text-[10px] font-medium text-black/50">{item.name}</span>
+                <button type="button" disabled={busy} onClick={() => removePhoto(index)} className="shrink-0 text-[10px] font-semibold text-black/45 hover:text-red-600">Kaldır</button>
+              </figcaption>
             </figure>
           ))}
         </div>
@@ -246,7 +349,12 @@ export function PhotoUploader({ talentId }: { talentId: string }) {
       </div>
       {progress !== null && <ProgressBar label={progressLabel} percent={progress} />}
       <FormMessage state={msg} />
-      <button disabled={busy} className="btn-neon">{busy ? "Yükleniyor…" : "Yükle"}</button>
+      <div className="flex gap-2">
+        <button disabled={busy} className="btn-neon">{busy ? "Yükleniyor…" : "Yükle"}</button>
+        {previews.length > 0 && (
+          <button type="button" disabled={busy} onClick={clearPhotos} className="btn-ghost">Kaldır</button>
+        )}
+      </div>
     </form>
   );
 }
@@ -281,6 +389,12 @@ export function VideoUploader({
     const next = file ? URL.createObjectURL(file) : null;
     previewRef.current = next;
     setPreview(next);
+  }
+
+  function clearMedia() {
+    if (fileRef.current) fileRef.current.value = "";
+    chooseMedia(undefined);
+    setMsg(undefined);
   }
   const title = kind === "voice" ? "Ses videosu" : "Video";
 
@@ -378,6 +492,9 @@ export function VideoUploader({
           <button disabled={busy} className="btn-neon">
             {phase === "upload" ? "Yükleniyor…" : phase === "pack" ? "Açılıyor…" : phase === "process" ? "Hazırlanıyor…" : "Ekle"}
           </button>
+          {name && !busy && (
+            <button type="button" onClick={clearMedia} className="btn-ghost">Kaldır</button>
+          )}
         </div>
       </form>
     </div>

@@ -84,7 +84,10 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <tbody className="divide-y divide-black/5">
             {(talents ?? []).map((t) => (
               <tr key={t.id} className="hover:bg-neon-soft/30">
-                <td className="p-4 font-semibold">{t.display_name || "—"}<div className="text-xs font-normal text-black/40">{t.city}</div></td>
+                <td className="p-4 font-semibold">
+                  <Link href={`/admin/oyuncu/${t.id}`} className="hover:text-neon hover:underline">{t.display_name || "—"}</Link>
+                  <div className="text-xs font-normal text-black/40">{t.city}</div>
+                </td>
                 <td className="p-4 font-mono text-xs">{t.contract_ref ?? "—"}</td>
                 <td className="p-4">{t.profiles?.email}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
                 <td className="p-4">{formatDate(t.created_at)}</td>
