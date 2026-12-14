@@ -129,8 +129,32 @@ export async function addDaySlot(form: FormData) {
   await addAppointmentSlot(undefined, form);
 }
 
+export async function addDayTime(_: FormState, form: FormData): Promise<FormState> {
+  const day = str(form, "day");
+  const time = str(form, "time").slice(0, 5);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return { error: "Saat seçin." };
+  const next = new FormData();
+  next.set("starts_at", `${day}T${time}`);
+  return addAppointmentSlot(undefined, next);
+}
+
+const WEEKDAY_NUMBER: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+
+export async function saveStudioWeekday(weekday: number, isOpen: boolean) {
+  const { supabase } = await requireAdmin();
+  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) return { error: "Gün seçilemedi." };
+  const { error } = await supabase.from("studio_weekdays").upsert({ weekday, is_open: isOpen });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/randevular");
+  return {};
+}
+
 export async function fillAppointmentDays() {
   const { supabase } = await requireAdmin();
+  const { data: weekdays } = await supabase.from("studio_weekdays").select("weekday, is_open").returns<{ weekday: number; is_open: boolean }[]>();
+  const openDays = new Set(
+    weekdays?.length ? weekdays.filter((day) => day.is_open).map((day) => day.weekday) : [1, 2, 3, 4, 5],
+  );
   const rows: { starts_at: string; ends_at: string }[] = [];
   const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
   const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul", weekday: "short" });
@@ -139,7 +163,8 @@ export async function fillAppointmentDays() {
     const key = dayKey.format(new Date(Date.now() + i * 864e5));
     if (seen.has(key)) continue;
     seen.add(key);
-    if (weekday.format(new Date(`${key}T12:00:00+03:00`)) === "Sat" || weekday.format(new Date(`${key}T12:00:00+03:00`)) === "Sun") continue;
+    const dayNumber = WEEKDAY_NUMBER[weekday.format(new Date(`${key}T12:00:00+03:00`))] ?? 0;
+    if (!openDays.has(dayNumber)) continue;
     for (const { hour, minute } of halfHourStarts()) {
       const starts = istanbulSlot(key, hour, minute);
       if (starts.getTime() <= Date.now()) continue;
@@ -149,6 +174,34 @@ export async function fillAppointmentDays() {
   if (!rows.length) return;
   const { error } = await supabase.from("appointment_slots").upsert(rows, { onConflict: "starts_at", ignoreDuplicates: true });
   if (error) throw new Error(error.message);
+  revalidatePath("/admin/randevular");
+  revalidatePath("/basvuru");
+  revalidatePath("/basvuru/randevu");
+}
+
+export async function deleteAppointmentDay(form: FormData) {
+  const { supabase } = await requireAdmin();
+  const day = str(form, "day");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Gün seçilemedi.");
+  const start = new Date(`${day}T00:00:00+03:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  const { data: slots, error } = await supabase
+    .from("appointment_slots")
+    .select("id")
+    .gte("starts_at", start.toISOString())
+    .lt("starts_at", end.toISOString());
+  if (error) throw new Error(error.message);
+  const ids = (slots ?? []).map((slot) => slot.id);
+  if (!ids.length) return;
+
+  const { data: apps, error: appError } = await supabase.from("applications").select("slot_id").in("slot_id", ids);
+  if (appError) throw new Error(appError.message);
+  const blocked = new Set((apps ?? []).map((app) => app.slot_id));
+  const free = ids.filter((id) => !blocked.has(id));
+  if (!free.length) throw new Error("Bu gündeki saatlerin hepsinde randevu var.");
+
+  const { error: deleteError } = await supabase.from("appointment_slots").delete().in("id", free);
+  if (deleteError) throw new Error(deleteError.message);
   revalidatePath("/admin/randevular");
   revalidatePath("/basvuru");
   revalidatePath("/basvuru/randevu");

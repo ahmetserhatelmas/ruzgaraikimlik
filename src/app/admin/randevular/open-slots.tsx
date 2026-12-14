@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { addDaySlot, deleteAppointmentSlot } from "@/app/admin/actions";
+import { useActionState, useState } from "react";
+import { addDaySlot, addDayTime, deleteAppointmentDay, deleteAppointmentSlot } from "@/app/admin/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { slotDayKey, slotDayLabel } from "@/lib/format";
 
@@ -28,7 +28,32 @@ function istanbulTime(iso: string) {
   return `${hour}:${minute}`;
 }
 
-export function OpenSlots({ slots }: { slots: Slot[] }) {
+function suggestedTime(dayKey: string, labels: string[]) {
+  const last = [...labels].sort().at(-1) ?? "09:30";
+  const [hour, minute] = last.split(":").map(Number);
+  let total = hour * 60 + minute + 30;
+  while (total < 24 * 60) {
+    const label = `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+    if (new Date(`${dayKey}T${label}:00+03:00`).getTime() > Date.now()) return label;
+    total += 30;
+  }
+  return "10:00";
+}
+
+function DayTimeAdd({ dayKey, labels }: { dayKey: string; labels: string[] }) {
+  const [state, action, pending] = useActionState(addDayTime, undefined);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2 sm:col-span-3 lg:col-span-4">
+      <input type="hidden" name="day" value={dayKey} />
+      <label className="text-xs font-semibold text-black/45" htmlFor={`time-${dayKey}`}>Bu güne saat</label>
+      <input id={`time-${dayKey}`} name="time" type="time" step={1800} required defaultValue={suggestedTime(dayKey, labels)} className="input w-32 py-1.5" />
+      <button disabled={pending} className="btn-neon px-4 py-1.5 text-xs">{pending ? "Ekleniyor…" : "Ekle"}</button>
+      {state?.error && <span className="text-xs text-red-600">{state.error}</span>}
+    </form>
+  );
+}
+
+export function OpenSlots({ slots, bookedByDay = {} }: { slots: Slot[]; bookedByDay?: Record<string, number> }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const groups: { key: string; label: string; slots: Slot[] }[] = [];
 
@@ -48,19 +73,34 @@ export function OpenSlots({ slots }: { slots: Slot[] }) {
         const byTime = new Map(day.slots.map((slot) => [istanbulTime(slot.starts_at), slot]));
         const fixed = HOURS.map(({ hour, minute }) => `${pad(hour)}:${pad(minute)}`);
         const labels = [...new Set([...fixed, ...byTime.keys()])].sort();
+        const bookings = bookedByDay[day.key] ?? 0;
         return (
           <section key={day.key} className="overflow-hidden rounded-2xl border border-black/5 bg-white">
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={() => setOpenDay(open ? null : day.key)}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-            >
-              <span className="font-semibold capitalize">{day.label}</span>
-              <span className="text-xs font-medium text-black/45">{day.slots.length} saat {open ? "−" : "+"}</span>
-            </button>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenDay(open ? null : day.key)}
+                className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+              >
+                <span className="font-semibold capitalize">{day.label}</span>
+                <span className="text-xs font-medium text-black/45">{day.slots.length} saat {open ? "−" : "+"}</span>
+              </button>
+              <ConfirmForm
+                action={deleteAppointmentDay}
+                fields={{ day: day.key }}
+                message={
+                  bookings
+                    ? `${day.label} gününde ${bookings} randevu var. Emin misiniz? Boş saatler silinir, randevulu saatler durur.`
+                    : `${day.label} günündeki tüm boş saatler silinsin mi?`
+                }
+                label="Günü kaldır"
+                buttonClass="shrink-0 text-xs font-semibold text-black/40 hover:text-red-600"
+              />
+            </div>
             {open && (
               <div className="grid gap-2 border-t border-black/5 p-3 sm:grid-cols-3 lg:grid-cols-4">
+                <DayTimeAdd dayKey={day.key} labels={labels} />
                 {labels.map((label) => {
                   const existing = byTime.get(label);
                   const starts = new Date(`${day.key}T${label}:00+03:00`);

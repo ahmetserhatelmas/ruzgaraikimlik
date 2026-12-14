@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmForm } from "@/components/confirm-form";
 import { PageHeader } from "@/components/dashboard-shell";
 import {
   addAppointmentSlot,
@@ -7,8 +8,8 @@ import {
   fillAppointmentDays,
 } from "@/app/admin/actions";
 import { requireRole } from "@/lib/auth";
-import { slotDayLabel, slotTimeLabel } from "@/lib/format";
-import { AccountForm, CancelForm, DirectAccountForm, SlotForm } from "./forms";
+import { slotDayKey, slotDayLabel, slotTimeLabel } from "@/lib/format";
+import { AccountForm, CancelForm, DirectAccountForm, SlotForm, WeekdayForm } from "./forms";
 import { OpenSlots } from "./open-slots";
 
 export const instant = false;
@@ -37,16 +38,28 @@ function slotOf(app: Application) {
 
 export default async function AppointmentsPage() {
   const { supabase } = await requireRole("admin");
-  const [{ data: applications, error: appError }, { data: slots, error: slotError }] = await Promise.all([
+  const [{ data: applications, error: appError }, { data: slots, error: slotError }, { data: weekdays }] = await Promise.all([
     supabase
       .from("applications")
       .select("id, full_name, phone, email, status, user_id, slot_id, appointment_slots(id, starts_at, ends_at)")
       .order("created_at", { ascending: false })
       .returns<Application[]>(),
     supabase.from("appointment_slots").select("id, starts_at, ends_at").order("starts_at").returns<Slot[]>(),
+    supabase.from("studio_weekdays").select("weekday, is_open").returns<{ weekday: number; is_open: boolean }[]>(),
   ]);
+  const openWeekdays = weekdays?.length
+    ? weekdays.filter((day) => day.is_open).map((day) => day.weekday)
+    : [1, 2, 3, 4, 5];
 
   const taken = new Set((applications ?? []).filter((a) => a.status !== "cancelled").map((a) => a.slot_id));
+  const bookedByDay: Record<string, number> = {};
+  for (const app of applications ?? []) {
+    if (app.status === "cancelled") continue;
+    const when = slotOf(app)?.starts_at;
+    if (!when) continue;
+    const key = slotDayKey(when);
+    bookedByDay[key] = (bookedByDay[key] ?? 0) + 1;
+  }
   const open = (slots ?? []).filter((s) => new Date(s.starts_at) > new Date() && !taken.has(s.id));
   const rows = [...(applications ?? [])].sort((a, b) => {
     const as = slotOf(a)?.starts_at ?? "";
@@ -70,13 +83,24 @@ export default async function AppointmentsPage() {
 
       <div className="mb-8 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <SlotForm action={addAppointmentSlot} />
-        <form action={fillAppointmentDays} className="card flex flex-col justify-between">
-          <div>
-            <h2 className="font-display text-xl font-bold">İş günlerini doldur</h2>
-            <p className="mt-2 text-sm text-black/55">Önümüzdeki iş günlerine 10:00–16:30 arası yarımşar saatlik randevu ekler. Dolu olanları atlar.</p>
+        <div className="grid content-start gap-4">
+          <div className="card">
+            <h2 className="font-display text-xl font-bold">Açık günler</h2>
+            <p className="mt-2 text-sm text-black/55">Yeni saat yalnızca seçili günlere açılır. Kapattığın güne doldurma saat yazmaz.</p>
+            <WeekdayForm open={openWeekdays} />
           </div>
-          <button className="btn-dark mt-5">Saatleri ekle</button>
-        </form>
+          <div className="card">
+            <h2 className="font-display text-xl font-bold">Saatleri ekle</h2>
+            <p className="mt-2 text-sm text-black/55">Kendiliğinden ilerlemez. Bastığında bugünden sonraki 24 günü, açık günlere 10:00–16:30 diye doldurur.</p>
+            <ConfirmForm
+              action={fillAppointmentDays}
+              fields={{}}
+              message="Açık günlere, bugünden sonraki 24 gün için 10:00–16:30 saatleri eklensin mi? Kapalı günler atlanır. Sildiğin saatler, günü açıksa yeniden açılır."
+              label="Saatleri ekle"
+              buttonClass="btn-dark mt-5 w-full"
+            />
+          </div>
+        </div>
       </div>
 
       <h2 className="mb-3 font-display text-xl font-bold">Başvurular</h2>
@@ -133,7 +157,7 @@ export default async function AppointmentsPage() {
       </div>
 
       <h2 className="mb-3 font-display text-xl font-bold">Boş saatler</h2>
-      <OpenSlots slots={open.map((slot) => ({ id: slot.id, starts_at: slot.starts_at }))} />
+      <OpenSlots slots={open.map((slot) => ({ id: slot.id, starts_at: slot.starts_at }))} bookedByDay={bookedByDay} />
     </>
   );
 }

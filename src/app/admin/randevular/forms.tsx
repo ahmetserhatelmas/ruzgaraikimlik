@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { cancelApplication } from "@/app/admin/actions";
+import { useActionState, useState } from "react";
+import { cancelApplication, saveStudioWeekday } from "@/app/admin/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { FormMessage } from "@/components/form-message";
 import type { FormState } from "@/app/(auth)/actions";
@@ -15,6 +15,54 @@ export function CancelForm({ applicationId, name }: { applicationId: string; nam
       label="Randevuyu iptal et"
       buttonClass="text-xs text-black/45 hover:text-red-600"
     />
+  );
+}
+
+const WEEKDAYS = [
+  { n: 1, label: "Pzt" },
+  { n: 2, label: "Sal" },
+  { n: 3, label: "Çar" },
+  { n: 4, label: "Per" },
+  { n: 5, label: "Cum" },
+  { n: 6, label: "Cmt" },
+  { n: 7, label: "Paz" },
+];
+
+export function WeekdayForm({ open }: { open: number[] }) {
+  const [days, setDays] = useState(() => new Set(open));
+  const [error, setError] = useState("");
+
+  async function toggle(weekday: number) {
+    const isOpen = !days.has(weekday);
+    const next = new Set(days);
+    if (isOpen) next.add(weekday);
+    else next.delete(weekday);
+    setDays(next);
+    setError("");
+    const saved = await saveStudioWeekday(weekday, isOpen);
+    if (saved.error) {
+      setDays(new Set(days));
+      setError(saved.error);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap gap-1.5">
+        {WEEKDAYS.map((day) => (
+          <button
+            key={day.n}
+            type="button"
+            aria-pressed={days.has(day.n)}
+            onClick={() => toggle(day.n)}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${days.has(day.n) ? "border-neon bg-neon-soft text-neon-deep" : "border-black/10 text-black/40"}`}
+          >
+            {day.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+    </div>
   );
 }
 

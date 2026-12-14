@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { deleteMyAccount, updateTalentProfile } from "../actions";
+import { changeMyPassword, deleteMyAccount, updateTalentProfile } from "../actions";
 import { FormMessage } from "@/components/form-message";
 import { CITIES, cityOf } from "@/lib/cities";
 import { HEIGHTS, heightOf } from "@/lib/heights";
@@ -67,6 +67,31 @@ export function TalentProfileForm({ profile, talent }: { profile: Profile; talen
       </div>
       <FormMessage state={state} />
       <button disabled={pending} className="btn-neon">{pending ? "Kaydediliyor…" : "Kaydet"}</button>
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(changeMyPassword, undefined);
+
+  return (
+    <form action={action} className="card space-y-4">
+      <h2 className="font-display text-xl font-bold">Şifremi değiştir</h2>
+      <p className="text-sm text-black/55">Eski şifren doğruysa yeni şifren kaydedilir.</p>
+      <div>
+        <label className="label" htmlFor="current_password">Eski şifre</label>
+        <input id="current_password" name="current_password" type="password" required autoComplete="current-password" className="input" />
+      </div>
+      <div>
+        <label className="label" htmlFor="new_password">Yeni şifre</label>
+        <input id="new_password" name="new_password" type="password" required minLength={8} autoComplete="new-password" className="input" placeholder="En az 8 karakter" />
+      </div>
+      <div>
+        <label className="label" htmlFor="new_password_again">Yeni şifre tekrar</label>
+        <input id="new_password_again" name="new_password_again" type="password" required minLength={8} autoComplete="new-password" className="input" />
+      </div>
+      <FormMessage state={state} />
+      <button disabled={pending} className="btn-neon">{pending ? "Güncelleniyor…" : "Şifreyi güncelle"}</button>
     </form>
   );
 }

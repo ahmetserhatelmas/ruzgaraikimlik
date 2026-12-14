@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/dashboard-shell";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import type { Talent } from "@/lib/types";
-import { DeleteAccount, TalentProfileForm } from "./profile-forms";
+import { DeleteAccount, PasswordForm, TalentProfileForm } from "./profile-forms";
 
 export const instant = false;
 
@@ -38,6 +38,7 @@ export default async function TalentProfilePage() {
               <div className="flex justify-between"><dt className="text-black/50">Arşiv no</dt><dd className="font-mono">{talent.contract_ref ?? "—"}</dd></div>
             </dl>
           </section>
+          <PasswordForm />
           <DeleteAccount activeLicenses={count ?? 0} />
         </div>
       </div>

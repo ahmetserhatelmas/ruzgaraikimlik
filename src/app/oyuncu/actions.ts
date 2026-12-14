@@ -72,6 +72,25 @@ export async function updateTalentProfile(_: FormState, form: FormData): Promise
   return { message: "Profilin güncellendi." };
 }
 
+export async function changeMyPassword(_: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await requireRole("talent");
+  const current = str(form, "current_password");
+  const next = str(form, "new_password");
+  const again = str(form, "new_password_again");
+  if (!current) return { error: "Eski şifreni gir." };
+  if (next.length < 8) return { error: "Yeni şifre en az 8 karakter olmalı." };
+  if (next !== again) return { error: "Yeni şifreler aynı değil." };
+  if (next === current) return { error: "Yeni şifre eskisinden farklı olmalı." };
+  if (!user.email) return { error: "Hesabın e-postası bulunamadı." };
+
+  const { error: signError } = await supabase.auth.signInWithPassword({ email: user.email, password: current });
+  if (signError) return { error: "Eski şifre yanlış." };
+
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) return { error: "Şifre güncellenemedi." };
+  return { message: "Şifren güncellendi." };
+}
+
 export async function deleteMyAccount(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireRole("talent");
   if (str(form, "confirm").toLocaleUpperCase("tr-TR") !== "SİL") {
