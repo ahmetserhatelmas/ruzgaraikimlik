@@ -46,6 +46,7 @@ export type TalentVideo = {
   talent_id: string;
   kind: "video" | "voice";
   stream_uid: string;
+  shot: number | null;
   created_at: string;
 };
 
@@ -57,6 +58,7 @@ export type TalentPhoto = {
   price: number;
   is_active: boolean;
   is_collage: boolean;
+  shot: number | null;
   sort_order: number;
   created_at: string;
 };

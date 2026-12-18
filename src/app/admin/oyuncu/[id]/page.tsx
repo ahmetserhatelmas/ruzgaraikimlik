@@ -11,7 +11,9 @@ import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { ageFrom, GENDER_LABEL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
 import type { Profile, Purchase, Talent, TalentPhoto, TalentVideo } from "@/lib/types";
-import { ContractForm, PhotoUploader, VideoUploader } from "./admin-forms";
+import { shotLabel, PHOTO_SHOTS } from "@/lib/shots";
+import { ContractForm, VideoUploader } from "./admin-forms";
+import { ShotGrid } from "./shot-slots";
 
 export const instant = false;
 
@@ -45,20 +47,45 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
         Şifre: <LoginSecret initialPassword={secret?.initial_password ?? null} changedAt={secret?.password_changed_at ?? null} />
       </p>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <ContractForm talent={talent} profile={profile} />
-        <PhotoUploader talentId={talent.id} />
+        {videoError ? (
+          <div className="card text-sm text-amber-900">
+            Video alanı henüz hazır değil. Supabase SQL editöründe 0005_talent_videos.sql dosyasını çalıştırın.
+          </div>
+        ) : (
+          <VideoUploader talentId={talent.id} kind="voice" items={(videos ?? []).filter((v) => v.kind === "voice")} />
+        )}
       </div>
 
-      {videoError ? (
-        <div className="card mt-6 text-sm text-amber-900">
-          Video alanı henüz hazır değil. Supabase SQL editöründe 0005_talent_videos.sql dosyasını çalıştırın.
-        </div>
-      ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <VideoUploader talentId={talent.id} kind="video" items={(videos ?? []).filter((v) => v.kind === "video")} />
-          <VideoUploader talentId={talent.id} kind="voice" items={(videos ?? []).filter((v) => v.kind === "voice")} />
-        </div>
+      <ShotGrid
+        talentId={talent.id}
+        kind="photo"
+        filled={Object.fromEntries(
+          (photos ?? []).flatMap((p) => (p.shot && urls[p.storage_path] ? [[p.shot, { id: p.id, src: urls[p.storage_path] }]] : [])),
+        )}
+      />
+      {!videoError && (
+        <>
+          <ShotGrid
+            talentId={talent.id}
+            kind="video"
+            filled={Object.fromEntries(
+              (videos ?? []).flatMap((v) => (v.kind === "video" && v.shot ? [[v.shot, { id: v.id, src: v.stream_uid }]] : [])),
+            )}
+          />
+          {(videos ?? []).some((v) => v.kind === "video" && !v.shot) && (
+            <div className="mt-6">
+              <VideoUploader
+                talentId={talent.id}
+                kind="video"
+                heading="Diğer videolar"
+                listOnly
+                items={(videos ?? []).filter((v) => v.kind === "video" && !v.shot)}
+              />
+            </div>
+          )}
+        </>
       )}
 
       <section className="card mt-6">
@@ -93,6 +120,7 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
                   <input type="hidden" name="photo_id" value={p.id} />
                   <input type="hidden" name="talent_id" value={talent.id} />
                   {p.is_collage && <p className="text-xs font-semibold text-neon-deep">Kolaj · çekimler değişince yenilenir</p>}
+                  {!p.is_collage && <p className="truncate text-xs font-semibold text-black/55">{shotLabel(PHOTO_SHOTS, p.shot) ?? "Listede değil"}</p>}
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı, 1 yıl">₺</span>
                     <input name="price" type="number" min={1} defaultValue={p.price} className="input py-1.5" />

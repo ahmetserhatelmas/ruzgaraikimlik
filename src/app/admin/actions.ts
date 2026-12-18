@@ -352,9 +352,12 @@ export async function setCompanyApproval(form: FormData) {
   revalidatePath("/firma");
 }
 
-export async function addPhoto(input: { talentId: string; imageId: string; price: number; title: string }) {
+const validShot = (shot: number | undefined) => shot === undefined || (Number.isInteger(shot) && shot >= 1 && shot <= 24);
+
+export async function addPhoto(input: { talentId: string; imageId: string; price: number; title: string; shot?: number }) {
   const { supabase } = await requireAdmin();
   if (!(input.price > 0)) return { error: "Fiyat 0'dan büyük olmalı." };
+  if (!validShot(input.shot)) return { error: "Çekim seçilemedi." };
 
   let url: string;
   try {
@@ -368,19 +371,50 @@ export async function addPhoto(input: { talentId: string; imageId: string; price
     .select("id", { count: "exact", head: true })
     .eq("talent_id", input.talentId);
 
-  const { error } = await supabase.from("talent_photos").insert({
-    talent_id: input.talentId,
-    storage_path: url,
-    price: input.price,
-    title: input.title || null,
-    sort_order: count ?? 0,
-  });
-  if (error) {
+  const { data: inserted, error } = await supabase
+    .from("talent_photos")
+    .insert({
+      talent_id: input.talentId,
+      storage_path: url,
+      price: input.price,
+      title: input.title || null,
+      sort_order: input.shot ?? count ?? 0,
+    })
+    .select("id")
+    .single();
+  if (error || !inserted) {
     await deleteImage(input.imageId).catch(() => undefined);
-    return { error: error.message };
+    return { error: error?.message ?? "Fotoğraf kaydedilemedi." };
+  }
+
+  if (input.shot) {
+    const { data: old } = await supabase
+      .from("talent_photos")
+      .select("id, storage_path")
+      .eq("talent_id", input.talentId)
+      .eq("shot", input.shot)
+      .maybeSingle();
+    if (old) await removePhotoRow(supabase, old);
+    const { error: shotError } = await supabase.from("talent_photos").update({ shot: input.shot }).eq("id", inserted.id);
+    if (shotError) return { error: shotError.message.includes("shot") ? "Çekim alanı hazır değil. 0017_shot_slots.sql dosyasını çalıştırın." : shotError.message };
   }
   revalidatePath(`/admin/oyuncu/${input.talentId}`);
   return {};
+}
+
+async function removePhotoRow(supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"], photo: { id: string; storage_path: string }) {
+  const { count } = await supabase
+    .from("purchases")
+    .select("id", { count: "exact", head: true })
+    .eq("photo_path", photo.storage_path);
+
+  await supabase.from("talent_photos").delete().eq("id", photo.id);
+  // Satılmış görüntü, sözleşmede gösterilmeye devam etmesi için dosyada kalır.
+  if (!count) {
+    const imageId = imageIdFromUrl(photo.storage_path);
+    if (imageId) await deleteImage(imageId).catch(() => undefined);
+    else await supabase.storage.from("talent-photos").remove([photo.storage_path]);
+  }
 }
 
 export async function syncTalentCollage(talentId: string) {
@@ -393,16 +427,40 @@ export async function syncTalentCollage(talentId: string) {
   return result;
 }
 
-export async function saveTalentVideo(input: { talentId: string; kind: "video" | "voice"; streamUid: string }) {
+export async function saveTalentVideo(input: { talentId: string; kind: "video" | "voice"; streamUid: string; shot?: number }) {
   const { supabase } = await requireAdmin();
   if (input.kind !== "video" && input.kind !== "voice") return { error: "Geçersiz video türü." };
+  if (!validShot(input.shot) || (input.shot && input.kind !== "video")) return { error: "Çekim seçilemedi." };
 
-  const { error } = await supabase.from("talent_videos").insert({
-    talent_id: input.talentId,
-    kind: input.kind,
-    stream_uid: input.streamUid,
-  });
-  if (error) return { error: error.message.includes("talent_videos_talent_id_kind_key") ? "Video sınırı duruyor. 0012_many_talent_videos.sql dosyasını çalıştırın." : error.message.includes("talent_videos") ? "Video tablosu yok. Supabase'de 0005_talent_videos.sql dosyasını çalıştırın." : error.message };
+  const { data: inserted, error } = await supabase
+    .from("talent_videos")
+    .insert({
+      talent_id: input.talentId,
+      kind: input.kind,
+      stream_uid: input.streamUid,
+    })
+    .select("id")
+    .single();
+  if (error || !inserted) {
+    const message = error?.message ?? "Video kaydedilemedi.";
+    return { error: message.includes("talent_videos_talent_id_kind_key") ? "Video sınırı duruyor. 0012_many_talent_videos.sql dosyasını çalıştırın." : message.includes("talent_videos") ? "Video tablosu yok. Supabase'de 0005_talent_videos.sql dosyasını çalıştırın." : message };
+  }
+
+  if (input.shot) {
+    const { data: old } = await supabase
+      .from("talent_videos")
+      .select("id, stream_uid")
+      .eq("talent_id", input.talentId)
+      .eq("kind", "video")
+      .eq("shot", input.shot)
+      .maybeSingle();
+    if (old) {
+      await deleteStreamVideo(old.stream_uid).catch(() => undefined);
+      await supabase.from("talent_videos").delete().eq("id", old.id);
+    }
+    const { error: shotError } = await supabase.from("talent_videos").update({ shot: input.shot }).eq("id", inserted.id);
+    if (shotError) return { error: shotError.message.includes("shot") ? "Çekim alanı hazır değil. 0017_shot_slots.sql dosyasını çalıştırın." : shotError.message };
+  }
 
   await ensureStreamDownload(input.streamUid);
   revalidatePath(`/admin/oyuncu/${input.talentId}`);
@@ -442,21 +500,10 @@ export async function updatePhoto(form: FormData) {
 export async function deletePhoto(form: FormData) {
   const { supabase } = await requireAdmin();
   const id = str(form, "photo_id");
-  const { data: photo } = await supabase.from("talent_photos").select("storage_path, talent_id, is_collage").eq("id", id).single();
+  const { data: photo } = await supabase.from("talent_photos").select("id, storage_path, talent_id, is_collage").eq("id", id).single();
   if (!photo) return;
 
-  const { count } = await supabase
-    .from("purchases")
-    .select("id", { count: "exact", head: true })
-    .eq("photo_path", photo.storage_path);
-
-  await supabase.from("talent_photos").delete().eq("id", id);
-  // Satılmış görüntü, sözleşmede gösterilmeye devam etmesi için dosyada kalır.
-  if (!count) {
-    const imageId = imageIdFromUrl(photo.storage_path);
-    if (imageId) await deleteImage(imageId).catch(() => undefined);
-    else await supabase.storage.from("talent-photos").remove([photo.storage_path]);
-  }
+  await removePhotoRow(supabase, photo);
 
   if (!photo.is_collage) await rebuildTalentCollage(supabase, photo.talent_id);
   revalidatePath(`/admin/oyuncu/${photo.talent_id}`);
