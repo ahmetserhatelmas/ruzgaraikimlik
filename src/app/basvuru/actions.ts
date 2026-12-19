@@ -28,7 +28,7 @@ export async function bookAppointment(_: FormState, form: FormData): Promise<For
 
   const startsAt = data ? String(data) : "";
   const when = startsAt ? `${slotDayLabel(startsAt)} · ${slotTimeLabel(startsAt)}` : "seçtiğin saat";
-  const emailed = startsAt
+  const emailed = startsAt && str(form, "email")
     ? await sendAppointmentEmail({ to: str(form, "email"), name: str(form, "full_name"), startsAt })
     : { ok: false };
   revalidatePath("/basvuru");

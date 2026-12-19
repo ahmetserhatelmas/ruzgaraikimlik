@@ -99,7 +99,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                   <div className="text-xs font-normal text-black/40">{t.city}</div>
                 </td>
                 <td className="p-4 font-mono text-xs">{t.contract_ref ?? "—"}</td>
-                <td className="p-4">{t.profiles?.email}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
+                <td className="p-4">{t.profiles?.email ?? <span className="text-black/40">Telefonla giriş</span>}<div className="text-xs text-black/40">{t.profiles?.phone}</div></td>
                 <td className="p-4">{formatDate(t.created_at)}</td>
                 <td className="p-4">{t.talent_photos?.[0]?.count ?? 0}</td>
                 <td className="p-4">

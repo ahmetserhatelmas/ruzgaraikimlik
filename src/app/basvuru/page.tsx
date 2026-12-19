@@ -6,7 +6,7 @@ const STEPS = [
   {
     icon: UserRound,
     title: "Randevunu ayır",
-    text: "Adını, telefonunu ve e-postanı bırak. Beşiktaş ofisi için boş bir saat seç. Çekim bitince ekibimiz hesabını senin için kurar.",
+    text: "Adını ve telefonunu bırak, e-posta isteğe bağlı. Beşiktaş ofisi için boş bir saat seç. Çekim bitince ekibimiz hesabını senin için kurar.",
   },
   {
     icon: Camera,

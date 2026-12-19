@@ -26,7 +26,7 @@ export function BookingForm({ slots }: { slots: OpenSlot[] }) {
       <div>
         <h1 className="font-display text-4xl font-bold tracking-tight">Çekim randevusu</h1>
         <p className="mt-2 text-black/55">
-          Adını, telefonunu ve e-postanı bırak. Beşiktaş ofisindeki boş bir saati seç. Hesabın çekimden sonra açılır.
+          Adını ve telefonunu bırak. E-postan yoksa boş geçebilirsin. Beşiktaş ofisindeki boş bir saati seç. Hesabın çekimden sonra açılır.
         </p>
       </div>
 
@@ -40,8 +40,8 @@ export function BookingForm({ slots }: { slots: OpenSlot[] }) {
           <input id="phone" name="phone" type="tel" required className="input" placeholder="05xx xxx xx xx" />
         </div>
         <div>
-          <label className="label" htmlFor="email">E-posta</label>
-          <input id="email" name="email" type="email" required className="input" placeholder="ornek@mail.com" />
+          <label className="label" htmlFor="email">E-posta (isteğe bağlı)</label>
+          <input id="email" name="email" type="email" className="input" placeholder="ornek@mail.com" />
         </div>
       </div>
 

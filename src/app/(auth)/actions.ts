@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { HOME_BY_ROLE } from "@/lib/auth";
+import { phoneKey, phoneLoginEmail } from "@/lib/phone";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Role } from "@/lib/types";
 
 export type FormState = { error?: string; message?: string } | undefined;
@@ -15,11 +17,23 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const next = str(form, "next");
   const supabase = await createClient();
 
+  // Oyuncu e-postası yoksa telefonla girer. Giriş adresi telefondan bulunur.
+  const typed = str(form, "email");
+  let loginEmail = typed;
+  if (tab === "talent" && !typed.includes("@")) {
+    const key = phoneKey(typed);
+    if (!key) return { error: "E-posta, telefon veya şifre hatalı." };
+    const admin = createAdminClient();
+    const { data: rows } = await admin.from("profiles").select("phone").eq("role", "talent").is("email", null).returns<{ phone: string | null }[]>();
+    if (!(rows ?? []).some((row) => phoneKey(row.phone) === key)) return { error: "E-posta, telefon veya şifre hatalı." };
+    loginEmail = phoneLoginEmail(key);
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: str(form, "email"),
+    email: loginEmail,
     password: str(form, "password"),
   });
-  if (error || !data.user) return { error: "E-posta veya şifre hatalı." };
+  if (error || !data.user) return { error: "E-posta, telefon veya şifre hatalı." };
 
   const { data: profile } = await supabase
     .from("profiles")

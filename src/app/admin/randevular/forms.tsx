@@ -99,8 +99,8 @@ export function DirectAccountForm({ action }: { action: (state: FormState, form:
           <input id="direct_phone" name="phone" type="tel" className="input" placeholder="05xx" />
         </div>
         <div>
-          <label className="label" htmlFor="direct_email">E-posta</label>
-          <input id="direct_email" name="email" type="email" required className="input" placeholder="ornek@mail.com" />
+          <label className="label" htmlFor="direct_email">E-posta (isteğe bağlı)</label>
+          <input id="direct_email" name="email" type="email" className="input" placeholder="Yoksa boş bırak, telefonla girer" />
         </div>
         <div>
           <label className="label" htmlFor="direct_password">Şifre</label>
@@ -121,13 +121,13 @@ export function AccountForm({
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   applicationId: string;
-  email: string;
+  email: string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <form action={formAction} className="flex min-w-56 flex-col items-start gap-2">
       <input type="hidden" name="application_id" value={applicationId} />
-      <input name="email" type="email" required defaultValue={email} aria-label="Giriş e-postası" className="input w-full py-1.5 text-xs" />
+      <input name="email" type="email" defaultValue={email ?? ""} aria-label="Giriş e-postası" placeholder="E-posta yoksa boş, telefonla girer" className="input w-full py-1.5 text-xs" />
       <div className="flex items-center gap-2">
         <input name="password" type="text" placeholder="Boşsa otomatik" title="Boş bırakırsan şifre, ismin ilk harfi, soyadı ve telefonun son 2 hanesi olur." className="input w-36 py-1.5" />
         <button disabled={pending} className="btn-neon px-3 py-1.5 text-xs">{pending ? "…" : "Hesabı aç"}</button>

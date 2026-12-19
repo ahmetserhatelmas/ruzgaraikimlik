@@ -26,7 +26,7 @@ export default async function TalentProfilePage() {
 
   return (
     <>
-      <PageHeader title="Profil & hesap" desc={profile.email ?? ""} />
+      <PageHeader title="Profil & hesap" desc={profile.email ?? profile.phone ?? ""} />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <TalentProfileForm profile={profile} talent={talent} />
         <div className="space-y-6">

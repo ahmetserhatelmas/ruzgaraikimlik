@@ -19,7 +19,7 @@ type Application = {
   id: string;
   full_name: string;
   phone: string;
-  email: string;
+  email: string | null;
   status: "booked" | "account_created" | "cancelled";
   user_id: string | null;
   slot_id: string;
@@ -126,7 +126,7 @@ export default async function AppointmentsPage() {
                   </td>
                   <td className="p-4">{app.full_name}</td>
                   <td className="p-4">
-                    {app.email}
+                    {app.email ?? <span className="text-black/45">E-posta yok</span>}
                     <div className="text-xs text-black/45">{app.phone}</div>
                   </td>
                   <td className="p-4">

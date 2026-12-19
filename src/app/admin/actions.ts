@@ -11,6 +11,7 @@ import { openingPassword } from "@/lib/opening-password";
 import { APPEARANCE_TAGS } from "@/lib/appearance";
 import { cityOf } from "@/lib/cities";
 import { heightOf } from "@/lib/heights";
+import { phoneKey, phoneLoginEmail } from "@/lib/phone";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { FormState } from "@/app/(auth)/actions";
 
@@ -229,10 +230,22 @@ export async function cancelApplication(form: FormData) {
   revalidatePath("/basvuru/randevu");
 }
 
+async function phoneTaken(admin: ReturnType<typeof createAdminClient>, phone: string) {
+  const key = phoneKey(phone);
+  if (!key) return false;
+  const { data } = await admin.from("profiles").select("phone").eq("role", "talent").returns<{ phone: string | null }[]>();
+  return (data ?? []).some((row) => phoneKey(row.phone) === key);
+}
+
+// E-posta yoksa giriş telefonla yapılır; profilde e-posta boş kalır.
 async function openTalentLogin(input: { email: string; password: string; fullName: string; phone: string }) {
   const admin = createAdminClient();
+  const byPhone = !input.email;
+  if (byPhone && !phoneKey(input.phone)) return { error: "E-posta yoksa geçerli bir telefon girin." };
+  if (byPhone && (await phoneTaken(admin, input.phone))) return { error: "Bu telefon ile zaten bir oyuncu hesabı var." };
+
   const { data, error } = await admin.auth.admin.createUser({
-    email: input.email,
+    email: byPhone ? phoneLoginEmail(input.phone) : input.email,
     password: input.password,
     email_confirm: true,
     user_metadata: {
@@ -243,8 +256,10 @@ async function openTalentLogin(input: { email: string; password: string; fullNam
     },
   });
   if (error || !data.user) {
-    return { error: error?.message.includes("registered") ? "Bu e-posta ile zaten bir hesap var." : error?.message ?? "Hesap açılamadı." };
+    const taken = error?.message.includes("registered");
+    return { error: taken ? (byPhone ? "Bu telefon ile zaten bir hesap var." : "Bu e-posta ile zaten bir hesap var.") : error?.message ?? "Hesap açılamadı." };
   }
+  if (byPhone) await admin.from("profiles").update({ email: null }).eq("id", data.user.id);
   const { error: noteError } = await admin.from("talent_passwords").insert({
     talent_id: data.user.id,
     initial_password: input.password,
@@ -274,7 +289,8 @@ export async function createTalentDirect(_: FormState, form: FormData): Promise<
   const phone = str(form, "phone");
   const email = str(form, "email").toLowerCase();
   if (fullName.length < 3) return { error: "Ad soyad girin." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
+  if (!email && !phoneKey(phone)) return { error: "E-posta ya da telefon girin." };
   const picked = chosenPassword(fullName, phone, str(form, "password"));
   if ("error" in picked) return picked;
 
@@ -283,25 +299,26 @@ export async function createTalentDirect(_: FormState, form: FormData): Promise<
 
   revalidatePath("/admin");
   revalidatePath("/admin/randevular");
-  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email} · Şifre: ${picked.password}` };
+  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email || phone} · Şifre: ${picked.password}` };
 }
 
 export async function createTalentAccount(_: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const applicationId = str(form, "application_id");
   const email = str(form, "email").toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Geçerli bir e-posta girin." };
 
   const { data: application } = await supabase
     .from("applications")
     .select("id, full_name, phone, email, status, user_id")
     .eq("id", applicationId)
-    .maybeSingle<{ id: string; full_name: string; phone: string; email: string; status: string; user_id: string | null }>();
+    .maybeSingle<{ id: string; full_name: string; phone: string; email: string | null; status: string; user_id: string | null }>();
   if (!application) return { error: "Başvuru bulunamadı." };
   if (application.status === "cancelled") return { error: "İptal edilmiş başvuruya hesap açılmaz." };
   if (application.user_id) return { error: "Bu başvuru için hesap zaten açılmış." };
+  if (!email && !phoneKey(application.phone)) return { error: "E-posta ya da geçerli bir telefon gerekli." };
 
-  if (email !== application.email.toLowerCase()) {
+  if (email && email !== (application.email ?? "").toLowerCase()) {
     const { error: emailError } = await supabase.from("applications").update({ email }).eq("id", application.id);
     if (emailError) {
       return { error: emailError.code === "23505" ? "Bu e-posta ile başka bir aktif randevu var." : emailError.message };
@@ -327,7 +344,7 @@ export async function createTalentAccount(_: FormState, form: FormData): Promise
 
   revalidatePath("/admin/randevular");
   revalidatePath("/admin");
-  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email} · Şifre: ${picked.password}` };
+  return { message: `Hesap açıldı. Dosya no: ${created.fileNo} · Oyuncu girişi: ${email || application.phone} · Şifre: ${picked.password}` };
 }
 
 export async function setTalentStatus(form: FormData) {
@@ -524,7 +541,7 @@ export async function deleteTalentAccount(form: FormData) {
 
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) throw new Error("Hesap silinemedi: " + error.message);
-  await admin.from("password_resets").delete().eq("email", profile.email);
+  if (profile.email) await admin.from("password_resets").delete().eq("email", profile.email);
 
   revalidatePath("/admin");
   revalidatePath("/admin/randevular");

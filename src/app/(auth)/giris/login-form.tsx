@@ -39,8 +39,15 @@ export function LoginForm({ initialTab, next }: { initialTab: "oyuncu" | "firma"
         <input type="hidden" name="tab" value={tab} />
         <input type="hidden" name="next" value={next} />
         <div>
-          <label className="label" htmlFor="email">E-posta</label>
-          <input id="email" name="email" type="email" required className="input" placeholder="ornek@mail.com" />
+          <label className="label" htmlFor="email">{tab === "oyuncu" ? "E-posta veya telefon" : "E-posta"}</label>
+          <input
+            id="email"
+            name="email"
+            type={tab === "oyuncu" ? "text" : "email"}
+            required
+            className="input"
+            placeholder={tab === "oyuncu" ? "ornek@mail.com veya 05xx xxx xx xx" : "ornek@mail.com"}
+          />
         </div>
         <div>
           <div className="flex items-center justify-between gap-3">
