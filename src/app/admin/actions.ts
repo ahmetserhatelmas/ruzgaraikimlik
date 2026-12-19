@@ -230,10 +230,11 @@ export async function cancelApplication(form: FormData) {
   revalidatePath("/basvuru/randevu");
 }
 
+// Yalnızca telefonla giriş yapan hesaplara bakılır. E-postalı hesapta telefon sadece iletişim bilgisidir.
 async function phoneTaken(admin: ReturnType<typeof createAdminClient>, phone: string) {
   const key = phoneKey(phone);
   if (!key) return false;
-  const { data } = await admin.from("profiles").select("phone").eq("role", "talent").returns<{ phone: string | null }[]>();
+  const { data } = await admin.from("profiles").select("phone").eq("role", "talent").is("email", null).returns<{ phone: string | null }[]>();
   return (data ?? []).some((row) => phoneKey(row.phone) === key);
 }
 
@@ -242,7 +243,7 @@ async function openTalentLogin(input: { email: string; password: string; fullNam
   const admin = createAdminClient();
   const byPhone = !input.email;
   if (byPhone && !phoneKey(input.phone)) return { error: "E-posta yoksa geçerli bir telefon girin." };
-  if (byPhone && (await phoneTaken(admin, input.phone))) return { error: "Bu telefon ile zaten bir oyuncu hesabı var." };
+  if (byPhone && (await phoneTaken(admin, input.phone))) return { error: "Bu telefon ile zaten telefonla giriş yapan bir hesap var." };
 
   const { data, error } = await admin.auth.admin.createUser({
     email: byPhone ? phoneLoginEmail(input.phone) : input.email,
