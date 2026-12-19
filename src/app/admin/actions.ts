@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { deleteImage, deleteStreamVideo, ensureStreamDownload, imageDeliveryUrl, imageIdFromUrl } from "@/lib/cloudflare";
 import { rebuildTalentCollage } from "@/lib/talent-collage";
@@ -495,6 +496,40 @@ export async function updatePhoto(form: FormData) {
   if (prev && !prev.is_collage && prev.is_active !== active) await rebuildTalentCollage(supabase, talentId);
   revalidatePath(`/admin/oyuncu/${talentId}`);
   revalidatePath(`/firma/oyuncu/${talentId}`);
+}
+
+export async function deleteTalentAccount(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "talent_id");
+  const admin = createAdminClient();
+  const { data: profile } = await admin.from("profiles").select("id, role, email").eq("id", id).maybeSingle<{ id: string; role: string; email: string }>();
+  if (!profile || profile.role !== "talent") throw new Error("Oyuncu hesabı bulunamadı.");
+
+  // Satılmış fotoğraf lisans süresi boyunca firmanın erişimi için dosyada kalır.
+  const [{ data: photos }, { data: sold }, { data: videos }] = await Promise.all([
+    admin.from("talent_photos").select("storage_path").eq("talent_id", id),
+    admin.from("purchases").select("photo_path").eq("talent_id", id),
+    admin.from("talent_videos").select("stream_uid").eq("talent_id", id),
+  ]);
+  const soldPaths = new Set((sold ?? []).map((row) => row.photo_path));
+  const storagePaths: string[] = [];
+  for (const photo of photos ?? []) {
+    if (soldPaths.has(photo.storage_path)) continue;
+    const imageId = imageIdFromUrl(photo.storage_path);
+    if (imageId) await deleteImage(imageId).catch(() => undefined);
+    else storagePaths.push(photo.storage_path);
+  }
+  if (storagePaths.length) await admin.storage.from("talent-photos").remove(storagePaths);
+  for (const video of videos ?? []) await deleteStreamVideo(video.stream_uid).catch(() => undefined);
+
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error) throw new Error("Hesap silinemedi: " + error.message);
+  await admin.from("password_resets").delete().eq("email", profile.email);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/randevular");
+  revalidatePath("/firma");
+  redirect("/admin");
 }
 
 export async function deletePhoto(form: FormData) {

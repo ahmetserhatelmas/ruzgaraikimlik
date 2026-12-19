@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Trash2 } from "lucide-react";
-import { deletePhoto, updatePhoto } from "@/app/admin/actions";
+import { deletePhoto, deleteTalentAccount, updatePhoto } from "@/app/admin/actions";
 import { ConfirmForm } from "@/components/confirm-form";
 import { LoginSecret } from "@/components/login-secret";
 import { PageHeader } from "@/components/dashboard-shell";
@@ -158,6 +158,21 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
       <section className="mt-6">
         <h2 className="mb-3 font-display text-xl font-bold">Satışlar</h2>
         <PurchaseTable purchases={purchases ?? []} perspective="admin" />
+      </section>
+
+      <section className="card mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold">Hesabı sil</h2>
+          <p className="mt-1 text-sm text-black/55">Giriş, profil, fotoğraflar ve videolar silinir. Satış kayıtları durur.</p>
+        </div>
+        <ConfirmForm
+          action={deleteTalentAccount}
+          fields={{ talent_id: talent.id }}
+          message={`${talent.display_name || "Bu oyuncu"} hesabı silinsin mi? Giriş, profil, fotoğraflar ve videolar silinir. Bu işlem geri alınamaz.${purchases?.length ? ` Bu oyuncunun ${purchases.length} satışı var; satış kayıtları durur.` : ""}`}
+          label="Hesabı sil"
+          pendingLabel="Siliniyor…"
+          buttonClass="btn-ghost px-4 py-2 text-sm hover:border-red-400 hover:text-red-600"
+        />
       </section>
     </>
   );

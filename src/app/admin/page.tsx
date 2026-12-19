@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { createTalentDirect } from "@/app/admin/actions";
+import { createTalentDirect, deleteTalentAccount } from "@/app/admin/actions";
+import { ConfirmForm } from "@/components/confirm-form";
 import { StatusSelect } from "@/app/admin/status-select";
 import { DirectAccountForm } from "@/app/admin/randevular/forms";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
@@ -9,6 +10,12 @@ import { formatDate, formatTL } from "@/lib/format";
 import type { Talent } from "@/lib/types";
 
 export const instant = false;
+
+function deleteMessage(name: string | null, sales: number) {
+  const who = name || "Bu oyuncu";
+  const base = `${who} hesabı silinsin mi? Giriş, profil, fotoğraflar ve videolar silinir. Bu işlem geri alınamaz.`;
+  return sales > 0 ? `${base} Bu oyuncunun ${sales} satışı var; satış kayıtları durur.` : base;
+}
 
 const TABS = [
   { id: "", label: "Tümü" },
@@ -37,6 +44,9 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const revenue = (sums ?? []).reduce((s, p) => s + Number(p.total_price), 0);
   const agency = (sums ?? []).reduce((s, p) => s + Number(p.agency_share), 0);
   const ids = (talents ?? []).map((talent) => talent.id);
+  const { data: sales } = ids.length ? await supabase.from("purchases").select("talent_id").in("talent_id", ids) : { data: [] };
+  const salesById = new Map<string, number>();
+  for (const row of sales ?? []) if (row.talent_id) salesById.set(row.talent_id, (salesById.get(row.talent_id) ?? 0) + 1);
   const { data: secrets } = ids.length
     ? await supabase.from("talent_passwords").select("talent_id, initial_password, password_changed_at").in("talent_id", ids)
     : { data: [] };
@@ -100,7 +110,17 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                 </td>
                 <td className="p-4"><StatusSelect id={t.id} status={t.status} /></td>
                 <td className="p-4 text-right">
-                  <Link href={`/admin/oyuncu/${t.id}`} className="btn-ghost px-4 py-1.5 text-xs">Yönet</Link>
+                  <div className="flex justify-end gap-1.5">
+                    <Link href={`/admin/oyuncu/${t.id}`} className="btn-ghost px-4 py-1.5 text-xs">Yönet</Link>
+                    <ConfirmForm
+                      action={deleteTalentAccount}
+                      fields={{ talent_id: t.id }}
+                      message={deleteMessage(t.display_name, salesById.get(t.id) ?? 0)}
+                      label="Sil"
+                      pendingLabel="Siliniyor…"
+                      buttonClass="btn-ghost px-4 py-1.5 text-xs hover:border-red-400 hover:text-red-600"
+                    />
+                  </div>
                 </td>
               </tr>
             ))}
