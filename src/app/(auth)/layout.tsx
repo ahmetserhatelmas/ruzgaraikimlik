@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <div className="absolute -right-20 bottom-0 size-80 rounded-full bg-fuchsia-500/30 blur-[100px]" />
         <div className="grid-bg absolute inset-0 opacity-20 invert" />
         <div className="relative [&_a]:text-white">
-          <Logo />
+          <Logo onDark />
         </div>
         <div className="relative">
           <h2 className="font-display text-5xl leading-tight font-bold tracking-tight">

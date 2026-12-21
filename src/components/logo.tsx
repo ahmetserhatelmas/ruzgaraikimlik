@@ -1,16 +1,15 @@
 import Link from "next/link";
 
-export function Logo({ href = "/" }: { href?: string }) {
+// Koyu zeminde yazı logonun mor harfleri kaybolur; logo beyaz bir kart üstünde durur.
+export function Logo({ href = "/", onDark = false }: { href?: string; onDark?: boolean }) {
   return (
-    <Link href={href} className="group flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-      <span className="relative grid size-8 place-items-center rounded-xl bg-ink text-white transition group-hover:bg-neon">
-        <span className="text-sm">R</span>
-        <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-neon animate-pulse-glow" />
-      </span>
-      <span>
-        rüzgar<span className="text-neon">.ai</span>
-        <span className="ml-1.5 hidden text-xs font-medium text-black/40 sm:inline">kimlik</span>
-      </span>
+    <Link
+      href={href}
+      className={`group flex w-fit items-center gap-2.5 ${onDark ? "rounded-2xl bg-white px-3 py-2" : ""}`}
+      aria-label="AI Cast — Powered by Rüzgar"
+    >
+      <img src="/brand/ai-cast-simge.png" alt="" className="h-10 w-auto transition group-hover:scale-105" />
+      <img src="/brand/ai-cast-yazi.png" alt="AI Cast — Powered by Rüzgar" className="h-8 w-auto" />
     </Link>
   );
 }
