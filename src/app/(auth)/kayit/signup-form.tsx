@@ -46,7 +46,7 @@ export function SignupForm() {
           </div>
           <div>
             <label className="label">Telefon</label>
-            <input name="phone" type="tel" required className="input" placeholder="05xx xxx xx xx" />
+            <input name="phone" type="tel" required className="input" placeholder="05xx xxx xx xx veya +49 …" />
           </div>
         </div>
         <div>

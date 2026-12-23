@@ -26,7 +26,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
     const admin = createAdminClient();
     const { data: rows } = await admin.from("profiles").select("phone").eq("role", "talent").is("email", null).returns<{ phone: string | null }[]>();
     if (!(rows ?? []).some((row) => phoneKey(row.phone) === key)) return { error: "E-posta, telefon veya şifre hatalı." };
-    loginEmail = phoneLoginEmail(key);
+    loginEmail = phoneLoginEmail(typed);
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({

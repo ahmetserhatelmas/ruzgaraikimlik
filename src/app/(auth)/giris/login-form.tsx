@@ -46,7 +46,7 @@ export function LoginForm({ initialTab, next }: { initialTab: "oyuncu" | "firma"
             type={tab === "oyuncu" ? "text" : "email"}
             required
             className="input"
-            placeholder={tab === "oyuncu" ? "ornek@mail.com veya 05xx xxx xx xx" : "ornek@mail.com"}
+            placeholder={tab === "oyuncu" ? "ornek@mail.com veya telefon" : "ornek@mail.com"}
           />
         </div>
         <div>

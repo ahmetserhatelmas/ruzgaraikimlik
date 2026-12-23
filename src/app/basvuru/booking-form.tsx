@@ -37,7 +37,7 @@ export function BookingForm({ slots }: { slots: OpenSlot[] }) {
         </div>
         <div>
           <label className="label" htmlFor="phone">Telefon</label>
-          <input id="phone" name="phone" type="tel" required className="input" placeholder="05xx xxx xx xx" />
+          <input id="phone" name="phone" type="tel" required className="input" placeholder="05xx xxx xx xx veya +49 …" />
         </div>
         <div>
           <label className="label" htmlFor="email">E-posta (isteğe bağlı)</label>

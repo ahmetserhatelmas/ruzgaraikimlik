@@ -96,7 +96,7 @@ export function DirectAccountForm({ action }: { action: (state: FormState, form:
         </div>
         <div>
           <label className="label" htmlFor="direct_phone">Telefon</label>
-          <input id="direct_phone" name="phone" type="tel" className="input" placeholder="05xx" />
+          <input id="direct_phone" name="phone" type="tel" className="input" placeholder="05xx xxx xx xx veya +49 …" />
         </div>
         <div>
           <label className="label" htmlFor="direct_email">E-posta (isteğe bağlı)</label>
