@@ -24,7 +24,7 @@ export default async function CartPage() {
 
   return (
     <>
-      <PageHeader title="Sepet" desc="Rastgele figüran kişi başı 2.000 TL. Seçerek eklenenler kişi başı 2.600 TL.">
+      <PageHeader title="Sepet" desc={`Rastgele figüran kişi başı ${formatTL(FIGURAN_PRICE)}. Seçerek eklenenler kişi başı ${formatTL(FIGURAN_PICKED_PRICE)}.`}>
         <Link href="/firma/toplu" className="btn-ghost">Toplu figüran</Link>
       </PageHeader>
 

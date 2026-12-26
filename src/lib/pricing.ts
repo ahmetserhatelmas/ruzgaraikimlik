@@ -14,8 +14,16 @@ export const FIGURAN_PICKED_PRICE = Math.round(FIGURAN_PRICE * 1.3);
 export const MEDIA_PRICE = 5000;
 export const MEDIA_MONTHS = 12;
 
+export function licenseSpan(months: number) {
+  if (months > 0 && months % 12 === 0) {
+    const years = months / 12;
+    return years === 1 ? "1 yıl" : `${years} yıl`;
+  }
+  return `${months} ay`;
+}
+
 export const USAGE_TYPES: { value: UsageType; label: string; multiplier: number; hint: string }[] = [
-  { value: "figuran", label: "AI Figüran", multiplier: 1, hint: "Seçerek 2.600 TL, 1 yıl" },
+  { value: "figuran", label: "AI Figüran", multiplier: 1, hint: "Profili görerek seçilir" },
   { value: "oyuncu", label: "AI Oyuncu", multiplier: 2, hint: "Ön planda, konuşan / ana karakter" },
 ];
 

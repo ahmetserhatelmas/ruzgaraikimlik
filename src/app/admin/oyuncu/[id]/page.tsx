@@ -122,7 +122,7 @@ export default async function AdminTalentPage({ params }: PageProps<"/admin/oyun
                   {p.is_collage && <p className="text-xs font-semibold text-neon-deep">Kolaj · çekimler değişince yenilenir</p>}
                   {!p.is_collage && <p className="truncate text-xs font-semibold text-black/55">{shotLabel(PHOTO_SHOTS, p.shot) ?? "Listede değil"}</p>}
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı, 1 yıl">₺</span>
+                    <span className="text-sm text-black/40" title="AI oyuncu taban fiyatı">₺</span>
                     <input name="price" type="number" min={1} defaultValue={p.price} className="input py-1.5" />
                   </div>
                   {p.is_collage ? (

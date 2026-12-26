@@ -8,7 +8,7 @@ import { addPickedPhoto } from "@/app/firma/cart-actions";
 import { FormMessage } from "@/components/form-message";
 import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { VoiceMeter } from "@/components/voice-meter";
-import { calcPrice, DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, FIGURAN_PRICE, MEDIA_MONTHS, USAGE_TYPES } from "@/lib/pricing";
+import { calcPrice, DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, FIGURAN_PRICE, MEDIA_MONTHS, MEDIA_PRICE, USAGE_TYPES, licenseSpan } from "@/lib/pricing";
 import { streamEmbedUrl } from "@/lib/stream";
 import { formatTL } from "@/lib/format";
 import { restrictionLabel } from "@/lib/restrictions";
@@ -131,7 +131,7 @@ export function PurchasePanel({
                   className={`rounded-2xl border p-3 text-left transition ${usage === "medya" ? "border-neon bg-neon-soft" : "border-black/10 hover:border-neon/40"}`}
                 >
                   <div className="text-sm font-bold">Video ve ses</div>
-                  <div className="mt-0.5 text-[11px] leading-tight text-black/50">Fotoğraf, video ve ses. Sabit 5.000 TL, 1 yıl</div>
+                  <div className="mt-0.5 text-[11px] leading-tight text-black/50">Fotoğraf, video ve ses. {formatTL(MEDIA_PRICE)}, {licenseSpan(MEDIA_MONTHS)}</div>
                 </button>
               ) : (
                 <button
@@ -163,7 +163,7 @@ export function PurchasePanel({
         <div>
           <div className="label">Lisans süresi</div>
           {usage === "figuran" || usage === "medya" ? (
-            <div className="rounded-xl border border-neon bg-neon-soft px-4 py-3 text-sm font-semibold">1 yıl</div>
+            <div className="rounded-xl border border-neon bg-neon-soft px-4 py-3 text-sm font-semibold">{licenseSpan(usage === "medya" ? MEDIA_MONTHS : FIGURAN_MONTHS)}</div>
           ) : (
             <div className="grid grid-cols-4 gap-2">
               {DURATIONS.map((d) => (
@@ -199,7 +199,7 @@ export function PurchasePanel({
 
         <div className="space-y-2 rounded-2xl bg-ink p-5 text-white">
           <div className="flex justify-between text-sm text-white/60">
-            <span>{usage === "medya" ? "Video ve ses · 1 yıl" : usage === "figuran" ? "AI figüran · seçerek · 1 yıl" : "Taban fiyat (1 yıl)"}</span>
+            <span>{usage === "medya" ? `Video ve ses · ${licenseSpan(MEDIA_MONTHS)}` : usage === "figuran" ? `AI figüran · seçerek · ${licenseSpan(FIGURAN_MONTHS)}` : "Taban fiyat"}</span>
             <span>{usage === "oyuncu" ? formatTL(photo?.price ?? 0) : usage === "figuran" ? "Seçerek" : "Sabit lisans"}</span>
           </div>
           <div className="flex items-end justify-between">

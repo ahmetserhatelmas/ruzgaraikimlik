@@ -71,7 +71,7 @@ async function addPicked(companyId: string, pairs: { talentId: string; photoId: 
   const photoIds = [...unique.values()];
   const [{ data: photos }, { data: talents }, { data: existing }] = await Promise.all([
     admin.from("talent_photos").select("id, talent_id").in("id", photoIds).eq("is_active", true),
-    admin.from("talents").select("id").in("id", talentIds).eq("status", "active"),
+    admin.from("talents").select("id").in("id", talentIds).eq("status", "active").eq("is_test", false),
     admin.from("cart_lines").select("talent_id").eq("company_id", companyId).eq("kind", "picked").in("talent_id", talentIds),
   ]);
   const photoOk = new Set((photos ?? []).filter((photo) => unique.get(photo.talent_id) === photo.id).map((photo) => photo.talent_id));

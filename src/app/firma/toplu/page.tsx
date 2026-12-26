@@ -28,7 +28,7 @@ export default async function BulkFiguranPage({
     <>
       <PageHeader
         title="Toplu figüran"
-        desc={`Kriteri girin, istediğiniz kadar kişiyi rastgele alın. Kişi başı ${formatTL(FIGURAN_PRICE)}, 1 yıl, yalnızca fotoğraflı figüran.`}
+        desc={`Kriteri girin, istediğiniz kadar kişiyi rastgele alın. Kişi başı ${formatTL(FIGURAN_PRICE)}, yalnızca fotoğraflı figüran.`}
       >
         <Link href="/firma/sepet" className="btn-ghost">Sepete git</Link>
       </PageHeader>

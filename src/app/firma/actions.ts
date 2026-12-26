@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { companyIsApproved, requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { insertFiguranPurchases } from "@/lib/figuran-purchase";
-import { DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, MEDIA_MONTHS, MEDIA_PRICE, TALENT_SHARE } from "@/lib/pricing";
+import { DURATIONS, FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, MEDIA_MONTHS, MEDIA_PRICE, TALENT_SHARE, licenseSpan } from "@/lib/pricing";
 import type { FormState } from "@/app/(auth)/actions";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -36,6 +36,7 @@ async function createMediaLicense(companyId: string, photoId: string, project: s
     .select("id, display_name, restrictions, restrictions_note")
     .eq("id", photo.talent_id)
     .eq("status", "active")
+    .eq("is_test", false)
     .maybeSingle();
   if (!talent) return { error: "Bu oyuncu şu anda lisanslamaya açık değil." };
 
@@ -95,9 +96,9 @@ export async function purchasePhoto(_: FormState, form: FormData): Promise<FormS
   const usage = withMedia ? "oyuncu" : rawUsage;
   const months = withMedia ? MEDIA_MONTHS : usage === "figuran" ? FIGURAN_MONTHS : Number(str(form, "months"));
   if (withMedia) {
-    if (months !== MEDIA_MONTHS) return { error: "Video ve ses lisansı 1 yıllıktır." };
+    if (months !== MEDIA_MONTHS) return { error: `Video ve ses lisansı ${licenseSpan(MEDIA_MONTHS)}dır.` };
   } else if (usage === "figuran") {
-    if (months !== FIGURAN_MONTHS) return { error: "AI figüran lisansı 1 yıllıktır." };
+    if (months !== FIGURAN_MONTHS) return { error: `AI figüran lisansı ${licenseSpan(FIGURAN_MONTHS)}dır.` };
   } else if (usage !== "oyuncu" || !DURATIONS.some((d) => d.months === months)) {
     return { error: "Lisans süresi ve kullanım türünü seçin." };
   }

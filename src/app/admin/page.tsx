@@ -7,6 +7,7 @@ import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { LoginSecret } from "@/components/login-secret";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
+import { realPurchasesOnly } from "@/lib/real-purchases";
 import type { Talent } from "@/lib/types";
 
 export const instant = false;
@@ -22,6 +23,7 @@ const TABS = [
   { id: "pending", label: "Çekim / imza bekleyen" },
   { id: "active", label: "Aktif" },
   { id: "passive", label: "Pasif" },
+  { id: "test", label: "Test hesapları" },
 ] as const;
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
@@ -29,20 +31,24 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const durum = typeof sp.durum === "string" ? sp.durum : "";
   const { supabase } = await requireRole("admin");
 
+  // Test hesapları yalnızca kendi sekmesinde görünür.
   let q = supabase
     .from("talents")
     .select("*, profiles(email, phone), talent_photos(count)")
+    .eq("is_test", durum === "test")
     .order("created_at", { ascending: false });
-  if (durum) q = q.eq("status", durum);
+  if (durum && durum !== "test") q = q.eq("status", durum);
 
-  const [{ data: talents }, { data: sums }, { count: pendingCount }] = await Promise.all([
+  const [{ data: talents }, { data: sums }, { count: pendingCount }, { count: testCount }] = await Promise.all([
     q.returns<(Talent & { profiles: { email: string; phone: string | null }; talent_photos: { count: number }[] })[]>(),
-    supabase.from("purchases").select("total_price, agency_share"),
-    supabase.from("talents").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("purchases").select("total_price, agency_share, talent_id, company_id"),
+    supabase.from("talents").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_test", false),
+    supabase.from("talents").select("id", { count: "exact", head: true }).eq("is_test", true),
   ]);
 
-  const revenue = (sums ?? []).reduce((s, p) => s + Number(p.total_price), 0);
-  const agency = (sums ?? []).reduce((s, p) => s + Number(p.agency_share), 0);
+  const realSums = await realPurchasesOnly(supabase, sums ?? []);
+  const revenue = realSums.reduce((s, p) => s + Number(p.total_price), 0);
+  const agency = realSums.reduce((s, p) => s + Number(p.agency_share), 0);
   const ids = (talents ?? []).map((talent) => talent.id);
   const { data: sales } = ids.length ? await supabase.from("purchases").select("talent_id").in("talent_id", ids) : { data: [] };
   const salesById = new Map<string, number>();
@@ -54,13 +60,13 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
 
   return (
     <>
-      <PageHeader title="Oyuncular" desc="Başvuruları yönet, çekim sonrası fotoğraf yükle ve ıslak imzayı onayla." />
+      <PageHeader title="Oyuncular" desc={durum === "test" ? "Demo ve deneme hesapları. Gerçek başvurulardan ayrı durur." : "Başvuruları yönet, çekim sonrası fotoğraf yükle ve ıslak imzayı onayla."} />
       <div className="mb-8">
         <DirectAccountForm action={createTalentDirect} />
       </div>
       <div className="mb-8 grid gap-4 sm:grid-cols-4">
         <Stat label="Bekleyen başvuru" value={String(pendingCount ?? 0)} />
-        <Stat label="Toplam satış" value={String(sums?.length ?? 0)} />
+        <Stat label="Toplam satış" value={String(realSums.length)} />
         <Stat label="Toplam ciro" value={formatTL(revenue)} />
         <Stat label="Ajans geliri" value={formatTL(agency)} accent />
       </div>
@@ -72,7 +78,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             href={t.id ? `/admin?durum=${t.id}` : "/admin"}
             className={`rounded-full px-4 py-2 text-sm font-semibold ${durum === t.id ? "bg-ink text-white" : "bg-white text-black/60 hover:text-neon"}`}
           >
-            {t.label}
+            {t.id === "test" ? `${t.label} (${testCount ?? 0})` : t.label}
           </Link>
         ))}
       </div>

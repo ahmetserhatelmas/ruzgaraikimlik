@@ -14,6 +14,7 @@ export type CompanyRowData = {
   address: string | null;
   website: string | null;
   approved: boolean;
+  is_test?: boolean;
   created_at: string;
   email: string | null;
   phone: string | null;

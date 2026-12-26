@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/dashboard-shell";
 import { companyIsApproved, requireRole } from "@/lib/auth";
 import { catalogThumb } from "@/lib/thumb";
 import { ageFrom, formatTL, GENDER_LABEL } from "@/lib/format";
-import { FIGURAN_PICKED_PRICE } from "@/lib/pricing";
+import { FIGURAN_PICKED_PRICE, FIGURAN_PRICE } from "@/lib/pricing";
 import { NATIONALITIES, nationalityOf } from "@/lib/nationalities";
 import { RESTRICTIONS } from "@/lib/restrictions";
 import type { Talent, TalentPhoto } from "@/lib/types";
@@ -42,6 +42,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
     .select("*, talent_photos(*)")
     .eq("status", "active")
     .order("created_at", { ascending: false });
+  if (profile.role !== "admin") query = query.eq("is_test", false);
   if (get("q") && approved) query = query.ilike("display_name", `%${get("q")}%`);
   if (get("cinsiyet")) query = query.eq("gender", get("cinsiyet"));
   const uyruk = nationalityOf(get("uyruk"));
@@ -105,7 +106,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/firma">)
       >
         {approved && (
           <Link href="/firma/toplu" className="btn-neon">
-            Rastgele toplu · kişi başı 2.000 TL
+            Rastgele toplu · kişi başı {formatTL(FIGURAN_PRICE)}
             <ArrowRight className="size-4" />
           </Link>
         )}

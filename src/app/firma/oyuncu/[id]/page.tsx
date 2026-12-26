@@ -40,6 +40,7 @@ export default async function TalentDetailPage({ params }: PageProps<"/firma/oyu
     createAdminClient().from("talent_videos").select("*").eq("talent_id", id).order("created_at").returns<TalentVideo[]>(),
   ]);
   if (!talent) notFound();
+  if (talent.is_test && profile.role !== "admin") notFound();
   const bought = previous ?? [];
 
   const photos = talent.talent_photos.filter((p) => p.is_active).sort((a, b) => a.sort_order - b.sort_order);

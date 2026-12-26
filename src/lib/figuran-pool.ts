@@ -80,6 +80,7 @@ export async function matchFiguran(companyId: string, filters: FiguranFilters) {
       .from("talents")
       .select("id, display_name, birth_year, gender, city, nationality, restrictions, restrictions_note, talent_photos(id, storage_path, sort_order, created_at, is_active, is_collage)")
       .eq("status", "active")
+      .eq("is_test", false)
       .returns<TalentRow[]>(),
     excludedTalentIds(companyId),
   ]);
@@ -145,12 +146,12 @@ export async function loadCart(companyId: string) {
     ? await Promise.all([
         admin
           .from("talents")
-          .select("id, display_name, birth_year, gender, city, nationality, restrictions, status, talent_photos(id, storage_path, sort_order, created_at, is_active, is_collage)")
+          .select("id, display_name, birth_year, gender, city, nationality, restrictions, status, is_test, talent_photos(id, storage_path, sort_order, created_at, is_active, is_collage)")
           .in("id", talentIds)
-          .returns<(TalentRow & { status: string })[]>(),
+          .returns<(TalentRow & { status: string; is_test: boolean })[]>(),
         admin.from("purchases").select("talent_id").eq("company_id", companyId).in("talent_id", talentIds),
       ])
-    : [{ data: [] as (TalentRow & { status: string })[] }, { data: [] as { talent_id: string | null }[] }];
+    : [{ data: [] as (TalentRow & { status: string; is_test: boolean })[] }, { data: [] as { talent_id: string | null }[] }];
 
   const byId = new Map((talents ?? []).map((talent) => [talent.id, talent]));
   const bought = new Set((purchases ?? []).map((row) => row.talent_id).filter((id): id is string => Boolean(id)));
@@ -182,7 +183,7 @@ export async function loadCart(companyId: string) {
       photoPath: chosen.storage_path,
       meta: [age && `${age} yaş`, talent.nationality, talent.city].filter(Boolean).join(" · "),
       restrictions: talent.restrictions ?? [],
-      available: talent.status === "active",
+      available: talent.status === "active" && !talent.is_test,
       bought: bought.has(talent.id),
     });
   }

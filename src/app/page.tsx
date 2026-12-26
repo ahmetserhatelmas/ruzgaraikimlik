@@ -31,20 +31,20 @@ const TALENT_STEPS = [
 const COMPANY_STEPS = [
   { icon: Building2, title: "Firma hesabı aç", text: "Unvan ve vergi bilgilerinle kayıt ol, kataloğa anında eriş." },
   { icon: Search, title: "Kataloğu tara", text: "Yaş, cinsiyet ve fiyata göre sırala. Her oyuncunun yasakları görünür." },
-  { icon: Clock, title: "Süre ve rol seç", text: "AI figüran 2.000 TL ve 1 yıl. AI oyuncu için 3, 6, 12 veya 24 ay." },
+  { icon: Clock, title: "Süre ve rol seç", text: "AI figüran veya AI oyuncu seç. Güncel bedel ve süre satın almadan önce görünür." },
   { icon: FileText, title: "Sözleşme anında hazır", text: "Satın aldığın an hak, süre ve yasakları içeren dijital sözleşme oluşur." },
   { icon: ShieldCheck, title: "Arşivin hep elinde", text: "Satın alımlar sayfasında tüm sözleşmelerin ve bitiş tarihleri tek yerde." },
 ];
 
 const WALL = [
-  { img: "13", name: "Ece E.", price: "₺2.000", bans: ["Siyasi", "Kumar"] },
-  { img: "10", name: "Emre K.", price: "₺2.000", bans: ["Alkol"] },
-  { img: "31", name: "Sevgi T.", price: "₺2.000", bans: ["Siyasi", "Şiddet"] },
-  { img: "32", name: "Ali E.", price: "₺2.000", bans: ["Tütün"] },
-  { img: "21", name: "Gizem Ç.", price: "₺2.000", bans: ["Cinsel", "Kumar"] },
-  { img: "06", name: "Can A.", price: "₺2.000", bans: ["Siyasi"] },
-  { img: "26", name: "Barış K.", price: "₺2.000", bans: ["Alkol", "Kripto"] },
-  { img: "01", name: "Elif Y.", price: "₺2.000", bans: ["Siyasi", "Alkol"] },
+  { img: "13", name: "Ece E.", bans: ["Siyasi", "Kumar"] },
+  { img: "10", name: "Emre K.", bans: ["Alkol"] },
+  { img: "31", name: "Sevgi T.", bans: ["Siyasi", "Şiddet"] },
+  { img: "32", name: "Ali E.", bans: ["Tütün"] },
+  { img: "21", name: "Gizem Ç.", bans: ["Cinsel", "Kumar"] },
+  { img: "06", name: "Can A.", bans: ["Siyasi"] },
+  { img: "26", name: "Barış K.", bans: ["Alkol", "Kripto"] },
+  { img: "01", name: "Elif Y.", bans: ["Siyasi", "Alkol"] },
 ];
 
 const FAQ = [
@@ -66,7 +66,7 @@ const FAQ = [
   },
   {
     q: "Firmalar için fiyatlandırma nasıl işliyor?",
-    a: "AI figüran lisansı her yüz için 2.000 TL ve 1 yıldır. AI oyuncu kullanımında süre 3, 6, 12 veya 24 ay seçilir; bedel fotoğrafın taban fiyatına göre satın almadan önce gösterilir.",
+    a: "Güncel bedel ve süre, satın almadan hemen önce katalogda ve ödeme ekranında gösterilir. AI oyuncu kullanımında süre seçilir; bedel fotoğrafın taban fiyatına göre hesaplanır.",
   },
 ];
 
@@ -217,7 +217,6 @@ export default function Home() {
                 <figcaption className="absolute inset-x-0 bottom-0 p-4">
                   <div className="flex items-center justify-between">
                     <span className="font-display font-bold">{w.name}</span>
-                    <span className="font-display text-sm font-bold text-neon">{w.price}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {w.bans.map((b) => (
@@ -368,7 +367,7 @@ function HeroVisual() {
         <div className="space-y-2 p-2 pt-4">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold">Elif Y., 27</span>
-            <span className="font-display font-bold text-neon">₺2.000</span>
+            <span className="text-xs font-semibold text-neon">AI Figüran</span>
           </div>
           <div className="flex flex-wrap gap-1">
             <span className="chip-ban px-2 py-0.5 text-[10px]"><Ban className="size-2.5" /> Siyasi</span>
@@ -384,12 +383,12 @@ function HeroVisual() {
           <div className="grid size-10 place-items-center rounded-xl bg-neon-soft text-neon"><FileText className="size-5" /></div>
           <div className="text-xs">
             <div className="font-semibold">Sözleşme oluşturuldu</div>
-            <div className="text-black/50">Mavi Yapım · 12 ay · AI Oyuncu</div>
+            <div className="text-black/50">Mavi Yapım · AI Oyuncu</div>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between rounded-xl bg-ink px-3 py-2 text-xs text-white">
-          <span className="text-white/60">Lisans bedeli</span>
-          <span className="font-bold text-neon">₺27.000</span>
+          <span className="text-white/60">Sözleşme</span>
+          <span className="font-bold text-neon">Hazır</span>
         </div>
       </div>
     </div>

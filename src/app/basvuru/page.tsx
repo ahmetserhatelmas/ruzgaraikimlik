@@ -21,7 +21,7 @@ const STEPS = [
   {
     icon: Wallet,
     title: "Lisanslanır, kazancın görünür",
-    text: "Çekimden sonra ekibimiz hesabını açar. AI figüran 2.000 TL ve 1 yıldır. Video ve ses paketi 5.000 TL ve 1 yıldır. Her satış panelindeki Kazancım bölümüne düşer.",
+    text: "Çekimden sonra ekibimiz hesabını açar. Her satış panelindeki Kazancım bölümüne düşer.",
   },
 ];
 

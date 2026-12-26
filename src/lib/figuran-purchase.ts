@@ -51,7 +51,8 @@ export async function insertFiguranPurchases(input: {
     .from("talents")
     .select("id, display_name, restrictions, restrictions_note, status")
     .in("id", talentIds)
-    .eq("status", "active");
+    .eq("status", "active")
+    .eq("is_test", false);
   const talentById = new Map((talents ?? []).map((talent) => [talent.id, talent]));
 
   const resolved: { talentId: string; photoId: string; photoPath: string; unit: number; name: string; restrictions: string[]; note: string | null }[] = [];

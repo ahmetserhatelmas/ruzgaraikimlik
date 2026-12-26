@@ -25,6 +25,7 @@ export type Talent = {
   restrictions: string[];
   restrictions_note: string | null;
   status: TalentStatus;
+  is_test: boolean;
   contract_signed_at: string | null;
   contract_ref: string | null;
   created_at: string;
@@ -39,6 +40,7 @@ export type Company = {
   address: string | null;
   website: string | null;
   approved: boolean;
+  is_test: boolean;
 };
 
 export type TalentVideo = {

@@ -7,7 +7,7 @@ import { Ban, Flame } from "lucide-react";
 import { addPickedToCart, removePickedTalent } from "@/app/firma/cart-actions";
 import { FormMessage } from "@/components/form-message";
 import { formatTL } from "@/lib/format";
-import { FIGURAN_PICKED_PRICE } from "@/lib/pricing";
+import { FIGURAN_MONTHS, FIGURAN_PICKED_PRICE, licenseSpan } from "@/lib/pricing";
 import { restrictionLabel } from "@/lib/restrictions";
 
 export type CatalogCard = {
@@ -224,7 +224,7 @@ function CardBody({ card, index, locked, shiftBadge, inCart }: { card: CatalogCa
             )}
           </div>
           <div className="text-right">
-            <div className="text-[10px] text-black/40 uppercase">seçerek · 1 yıl</div>
+            <div className="text-[10px] text-black/40 uppercase">seçerek · {licenseSpan(FIGURAN_MONTHS)}</div>
             <div className="font-display font-bold text-neon">{formatTL(FIGURAN_PICKED_PRICE)}</div>
           </div>
         </div>

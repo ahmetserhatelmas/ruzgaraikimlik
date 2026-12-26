@@ -250,7 +250,7 @@ export function ShotGrid({
         </div>
         {kind === "photo" && (
           <div className="w-56">
-            <label className="label">Oyuncu taban fiyatı (₺ · 1 yıl)</label>
+            <label className="label">Oyuncu taban fiyatı (₺)</label>
             <input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} className="input" />
           </div>
         )}

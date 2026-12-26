@@ -3,7 +3,7 @@ import { Ban, Camera, MapPin, PenLine } from "lucide-react";
 import { PageHeader, Stat } from "@/components/dashboard-shell";
 import { requireRole, signedPhotoUrls } from "@/lib/auth";
 import { formatDate, formatTL } from "@/lib/format";
-import { FIGURAN_PRICE } from "@/lib/pricing";
+import { FIGURAN_MONTHS, FIGURAN_PRICE, licenseSpan } from "@/lib/pricing";
 import { VoiceMeter } from "@/components/voice-meter";
 import { ZoomablePhoto } from "@/components/photo-lightbox";
 import { streamEmbedUrl } from "@/lib/stream";
@@ -120,7 +120,7 @@ export default async function TalentHome() {
                         <span className={p.is_active ? "text-green-600" : "text-black/40"}>
                           {p.is_collage ? "Kolaj" : p.is_active ? "● Satışta" : "○ Gizli"}
                         </span>
-                        <span className="font-semibold">{formatTL(FIGURAN_PRICE)} · 1 yıl</span>
+                        <span className="font-semibold">{formatTL(FIGURAN_PRICE)} · {licenseSpan(FIGURAN_MONTHS)}</span>
                       </figcaption>
                     </figure>
                   );
